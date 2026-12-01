@@ -78,6 +78,7 @@
     if (s < 86400) return Math.floor(s / 3600) + 'h ago';
     return Math.floor(s / 86400) + 'd ago';
   };
+  const domain = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
   const prio = (score) => (score >= 8.5 ? 'FLASH' : score >= 7.5 ? 'URGENT' : 'BULLETIN');
   const slugOf = (it) => 'ODD/' + (parseInt(it.id.slice(0, 6), 16) % 9000 + 1000);
   const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
@@ -87,10 +88,10 @@
   // ---------- state ----------
   const S = {
     data: null, items: [], seen: new Set(), feed: [], queue: [], landedId: null,
-    filter: 'all', range: '7D', view: 'news',
+    filter: 'all', range: '24H', view: 'news', open: new Set(), heroId: null, heroSince: 0,
     clocks: store.get('clocks', ['ny', 'lon', 'tyo']),
     game: 'odd', channel: 'sky', radio: null,
-    readers: 1800 + Math.floor(Math.random() * 1200),
+    readers: 1800 + Math.floor(Math.random() * 1200), bootAt: Date.now(),
     prevIndex: null,
   };
   if (!Array.isArray(S.clocks) || S.clocks.length !== 3) S.clocks = ['ny', 'lon', 'tyo'];
@@ -154,33 +155,61 @@
   $('ranges').addEventListener('click', (e) => { const b = e.target.closest('[data-range]'); if (!b) return; S.range = b.dataset.range; renderChips(); renderHero(); renderIndex(); renderSpots(); });
 
   function renderHero() {
-    let pool = S.items.filter(inRange);
-    if (!pool.length) pool = S.items;
+    const queued = new Set(S.queue.map((i) => i.id));
+    const live = S.items.filter((i) => !queued.has(i.id));
+    let pool = live.filter(inRange);
+    if (!pool.length) pool = live.filter((i) => Date.now() - new Date(i.published).getTime() <= 7 * 86400000);
+    if (!pool.length) pool = live;
     const top = pool.slice().sort((a, b) => b.score - a.score)[0];
     if (!top) return;
+    const changed = S.heroId && S.heroId !== top.id;
+    if (S.heroId !== top.id) { S.heroId = top.id; S.heroSince = Date.now(); }
+    const fresh = changed || Date.now() - S.heroSince < 20000 && S.heroSince > S.bootAt + 5000;
     const c = CATS[top.cat] || CATS.odd;
-    $('hero').innerHTML = `<div class="sweep"></div>
-      <div class="txt">
-        <div class="mono tiny" style="display:flex;gap:10px;align-items:center;letter-spacing:.12em"><span class="tag">DEVELOPING</span><span class="accent">WEIRDEST OF THE ${RANGE_WORD[S.range]}</span></div>
+    const hero = $('hero');
+    hero.classList.toggle('takeover', !!changed && !reduceMotion);
+    hero.innerHTML = `<div class="txt">
+        <div class="mono tiny hero-tags"><span class="tag${fresh ? ' leader' : ''}">${fresh ? 'NEW LEADER' : 'LIVE RANKING'}</span><span class="accent">CURRENT WEIRDEST OF THE ${RANGE_WORD[S.range]}</span></div>
         <h1><a href="${esc(top.link)}" target="_blank" rel="noopener">${esc(top.title)}</a></h1>
         ${top.summary ? `<p>${esc(top.summary)}</p>` : ''}
-        <div class="meta"><span style="color:${c.color}">${c.short}</span>${top.place ? `<span>${esc(top.place)}</span>` : ''}<span>${esc(top.source)}</span><span>${ago(top.published)}</span><span style="color:var(--text)"><span class="dot red pulse"></span><span id="readers">${S.readers.toLocaleString('en-US')}</span> reading now</span></div>
+        <div class="meta"><span style="color:${c.color}">${c.short}</span>${top.place ? `<span>${esc(top.place)}</span>` : ''}<a class="src" href="${esc(top.link)}" target="_blank" rel="noopener">${esc(domain(top.link) || top.source)} ↗</a><span>${ago(top.published)}</span><span style="color:var(--text)"><span class="dot red pulse"></span><span id="readers">${S.readers.toLocaleString('en-US')}</span> reading now</span></div>
+        <div class="mono tiny muted">Holds the top spot until a weirder story lands.</div>
       </div>
-      <div class="gauge"><b>${top.score.toFixed(1)}</b><span>WEIRD SCORE</span></div>`;
+      <div class="gauge" id="gauge"><b>${top.score.toFixed(1)}</b><span>WEIRD SCORE</span></div>`;
+    if (changed) setTimeout(() => hero.classList.remove('takeover'), 1800);
+    const g = $('gauge');
+    requestAnimationFrame(() => requestAnimationFrame(() => g.style.setProperty('--p', top.score * 10)));
   }
 
   function cardHTML(it, isNew) {
     const c = CATS[it.cat] || CATS.odd;
-    return `<a class="card${isNew && !reduceMotion ? ' landing' : ''}" href="${esc(it.link)}" target="_blank" rel="noopener">
-      <div class="top-line"><span style="color:${c.color}">${c.short}${it.place ? ' · ' + esc(it.place.toUpperCase()) : ''}</span><span class="accent">${it.score.toFixed(1)}</span></div>
-      <h3>${esc(it.title)}</h3>
-      <div class="bottom">${isNew ? '<span class="new-badge">NEW</span>' : ''}<span>${slugOf(it)} · ${esc(it.source)}</span><span class="ago" data-ts="${esc(it.published)}">${ago(it.published)}</span></div>
-    </a>`;
+    const open = S.open.has(it.id);
+    const src = domain(it.link) || it.source;
+    return `<article class="card${isNew && !reduceMotion ? ' landing' : ''}${open ? ' open' : ''}" data-id="${esc(it.id)}">
+      <button class="card-main" aria-expanded="${open}" aria-controls="more-${esc(it.id)}">
+        <span class="top-line"><span style="color:${c.color}">${c.short}${it.place ? ' · ' + esc(it.place.toUpperCase()) : ''}</span><span class="accent">${it.score.toFixed(1)} <span class="chev" aria-hidden="true">▾</span></span></span>
+        <h3>${esc(it.title)}</h3>
+      </button>
+      <div class="card-more" id="more-${esc(it.id)}"${open ? '' : ' hidden'}>
+        <p>${it.summary ? esc(it.summary) : 'The wire carried only the headline.'}</p>
+        <a class="read" href="${esc(it.link)}" target="_blank" rel="noopener">Read the full story at ${esc(src)} ↗</a>
+      </div>
+      <div class="bottom">${isNew ? '<span class="new-badge">NEW</span>' : ''}<span>${slugOf(it)} · <a class="src" href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.source)} ↗</a></span><span class="ago" data-ts="${esc(it.published)}">${ago(it.published)}</span></div>
+    </article>`;
   }
   function renderFeed() {
     const list = S.filter === 'all' ? S.feed : S.items.filter((i) => i.cat === S.filter).slice(0, 10);
     $('feed').innerHTML = list.length ? list.map((it) => cardHTML(it, S.filter === 'all' && it.id === S.landedId)).join('') : '<div class="empty">No stories in this category yet.</div>';
   }
+
+  $('feed').addEventListener('click', (e) => {
+    const b = e.target.closest('.card-main'); if (!b) return;
+    const card = b.closest('.card'); const id = card.dataset.id;
+    const open = !S.open.has(id);
+    open ? S.open.add(id) : S.open.delete(id);
+    card.classList.toggle('open', open); b.setAttribute('aria-expanded', open);
+    card.querySelector('.card-more').hidden = !open;
+  });
 
   function renderIndex() {
     const recent = S.feed.length ? S.feed.slice(0, 14).reverse() : S.items.slice(0, 14).reverse();
@@ -241,7 +270,7 @@
       S.feed = [it, ...S.feed.filter((f) => f.id !== it.id)].slice(0, 8);
       S.landedId = it.id;
       wire.innerHTML = '<span class="cursor"></span>';
-      renderFeed(); renderIndex();
+      renderFeed(); renderIndex(); renderHero();
       await sleep(900);
     }
   }
