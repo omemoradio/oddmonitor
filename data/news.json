@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01T19:00:43+00:00",
+ "updated": "2026-12-01T19:01:44+00:00",
  "feeds": [
   {
    "name": "UPI",
@@ -12,19 +12,9 @@
    "count": 3
   },
   {
-   "name": "HUFFPOST",
-   "ok": false,
-   "count": 0
-  },
-  {
    "name": "METRO",
    "ok": true,
    "count": 22
-  },
-  {
-   "name": "NY POST",
-   "ok": false,
-   "count": 0
   },
   {
    "name": "MIRROR",
