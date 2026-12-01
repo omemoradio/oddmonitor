@@ -22,9 +22,7 @@ MAX_ITEMS = 200
 FEEDS = [
     ("UPI", "https://rss.upi.com/news/odd_news.rss"),
     ("SKY", "https://feeds.skynews.com/feeds/rss/strange.xml"),
-    ("HUFFPOST", "https://www.huffpost.com/section/weird-news/feed"),
     ("METRO", "https://metro.co.uk/news/weird/feed/"),
-    ("NY POST", "https://nypost.com/tag/weird-but-true/feed/"),
     ("MIRROR", "https://www.mirror.co.uk/news/weird-news/?service=rss"),
 ]
 
