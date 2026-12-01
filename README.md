@@ -1,11 +1,63 @@
-# ODDMONITOR — International Oddities Wire Service
+# ODDMONITOR – International Oddities Wire Service
 
-A live monitor for the world's strangest news. Static site (GitHub Pages) + a GitHub Action that pulls odd-news RSS feeds every 20 minutes into `data/news.json`.
+מוניטור חי לחדשות המוזרות של העולם: טלפרינטר, פיד, "Weirdest of the Day", משחקים יומיים, טלוויזיה ורדיו בשידור חי. האתר באנגלית, הניהול בעברית.
 
-- `index.html`, `style.css`, `app.js` — the site (no build step)
-- `scripts/fetch_news.py` — fetches the feeds, tags category / place / weird score, keeps an archive of 200 stories
-- `.github/workflows/update-news.yml` — runs the fetcher on a schedule and commits changes
+## הרצה
 
-Headlines link back to the original publishers. Daily games belong to their creators and open on their own sites unless the creator has allowed embedding (`embed` in `app.js`). Player counts in the games list are demo numbers.
+דרוש Node 18 ומעלה. אין תלויות להתקנה.
 
-Run locally: `python3 -m http.server` in this folder, then open http://localhost:8000.
+```bash
+ADMIN_TOKEN=Odd-Admin-2026 node server.js
+```
+
+- האתר: http://localhost:3000
+- ניהול: http://localhost:3000/admin (נכנסים עם ה-ADMIN_TOKEN)
+
+**ה-ADMIN_TOKEN חייב להיות באנגלית** (אותיות, ספרות וסימנים, בלי רווחים).
+
+| משתנה | ברירת מחדל | מה עושה |
+|---|---|---|
+| `ADMIN_TOKEN` | — | הסיסמה לדף הניהול. בלעדיו הניהול נעול |
+| `DATA_DIR` | `./data` | איפה נשמרים הידיעות, ההגדרות והסטטיסטיקה. ב-Render: `/var/data` על דיסק קבוע |
+| `UMAMI_WEBSITE_ID` | — | מזהה האתר ב-Umami Cloud. בלעדיו לא נשלחת תנועה ל-Umami |
+| `FETCH_MINUTES` | 15 | כל כמה דקות מושכים את פידי ה-RSS (מינימום 5) |
+| `PORT` | 3000 | פורט השרת |
+
+## העלאה ל-Render
+
+הכי פשוט: **New → Blueprint** ובוחרים את הריפו. הקובץ `render.yaml` יוצר שירות עם דיסק קבוע ב-`/var/data`. Render יבקש למלא `ADMIN_TOKEN` ו-`UMAMI_WEBSITE_ID`.
+
+ידנית: **New → Web Service** מהריפו, Start Command `node server.js`, ואז:
+1. **Disks → Add Disk** עם Mount Path ‏`/var/data` (דיסק זמין רק בתוכנית בתשלום, Starter ומעלה).
+2. **Environment**: `DATA_DIR=/var/data`, `ADMIN_TOKEN=...`, `UMAMI_WEBSITE_ID=...`.
+3. Health Check Path: `/healthz`.
+
+אם הדיסק לא מחובר כמו שצריך, מופיעה אזהרה אדומה בראש דף הניהול וב-`/healthz`.
+
+## איך זה עובד
+
+- **ידיעות:** השרת מושך את פידי ה-RSS שמוגדרים בניהול (ברירת מחדל: UPI Odd News, Sky Strange News, Metro Weird, Mirror Weird News), מסווג כל ידיעה לקטגוריה, מזהה מיקום ונותן Weird Score. נשמרות עד 400 ידיעות אחרונות ב-`data/news.json`.
+- **הטלפרינטר:** בכניסה מוקלדות 5 הידיעות האחרונות, וכל ידיעה חדשה שמגיעה (האתר בודק כל 3 דקות) מוקלדת ועומדת 5 שניות לפני שהיא נכנסת לפיד.
+- **Weirdest of the Day:** הידיעה עם הציון הגבוה ביותר בטווח שנבחר (24H/7D/30D). ידיעה "נעוצה" בניהול מחליפה את הדירוג האוטומטי (EDITOR'S PICK).
+- **כרטיסים:** לחיצה פותחת את התקציר מה-RSS וקישור למקור.
+
+## דף הניהול (`/admin`)
+
+- **ידיעות:** חיפוש וסינון, עריכת כותרת, שינוי קטגוריה וציון, הסתרה, נעיצה לראש העמוד, "משוך ידיעות עכשיו", ומצב כל מקור.
+- **סטטיסטיקה:** כניסות, פתיחות תקציר, יציאות למקור, משחקים, תשובות ב-Odd or Not?, רדיו וטלוויזיה – היום, 30 יום אחורה, ולפי ידיעה/משחק/ערוץ.
+- **מקורות, משחקים, שידורים, כותרות מזויפות:** עריכה של הרשימות, נשמר מיד ומוצג באתר.
+- **גיבוי:** כפתור ⬇ גיבוי מוריד קובץ אחד עם ההגדרות, הסטטיסטיקה וארכיון הידיעות.
+
+### תנועה לאתר (Umami)
+
+דף האתר שולח נתוני תנועה ל-Umami Cloud (מבקרים, מקורות, מדינות, מכשירים) וגם אירועים: `expand`, `click`, `game`, `quiz`, `radio`, `tv`. Umami לא משתמש בעוגיות. דף הניהול לא נספר. כדי שהביקורים שלך לא ייספרו: סמנו בניהול "לא לספור אותי ב-Umami".
+
+יוצרים אתר חדש ב-cloud.umami.is (Settings → Websites → Add website), מעתיקים את ה-Website ID ומגדירים אותו ב-`UMAMI_WEBSITE_ID`.
+
+## משחקים חיצוניים
+
+כל משחק שייך ליוצר שלו. בלי אישור הטמעה המשחק נפתח באתר היוצר (כפתור PLAY), עם קרדיט וקישור מלא. אחרי שהיוצר מאשר, ממלאים את שדה Embed בניהול והמשחק נטען בתוך החלון.
+
+## עדכון גרסה בלי לאבד נתונים
+
+כל הנתונים יושבים ב-`DATA_DIR` ולא בקוד, כך שעדכון (push לריפו) לא נוגע בהם. מומלץ ללחוץ ⬇ גיבוי לפני שינויים גדולים.

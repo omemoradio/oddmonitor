@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>OddMonitor · ניהול</title>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0E13;--panel:#12161D;--bar:#0E1218;--line:#232A35;--line2:#3A4352;--text:#E6E8EB;--soft:#A3ACB9;--muted:#8A94A3;--accent:#C6F432;--orange:#FF8A3D;--red:#FF5A3D}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Assistant,system-ui,sans-serif}
+a{color:var(--accent)}
+.mono{font-family:'JetBrains Mono',monospace;direction:ltr;unicode-bidi:isolate}
+.muted{color:var(--muted)}.small{font-size:13px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--bar);position:sticky;top:0;z-index:5}
+.logo{font:700 18px 'JetBrains Mono',monospace;direction:ltr}.logo span{color:var(--accent)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button,.btn{background:transparent;color:var(--soft);border:1px solid var(--line2);border-radius:6px;padding:7px 12px;font:600 14px Assistant,sans-serif;cursor:pointer}
+nav button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn:hover{color:var(--text)}
+.btn.main{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn.danger{color:var(--red);border-color:#5a2a24}
+.grow{flex:1}
+main{padding:20px;max-width:1300px;margin:0 auto}
+.problems{background:#2a1512;border:1px solid #6b2a20;color:#ffb4a6;border-radius:8px;padding:10px 14px;margin-bottom:16px}
+.problems li{margin:2px 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:18px}
+h3{margin:0 0 8px;font-size:15px;color:var(--soft)}
+input,select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:6px 8px;font:inherit}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.story{display:grid;grid-template-columns:1fr auto;gap:8px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.story.hidden-item{opacity:.45}
+.story.pinned{background:linear-gradient(90deg,transparent,rgba(198,244,50,.06))}
+.story .t{font-weight:600;direction:ltr;text-align:left}
+.story .t input{width:100%;direction:ltr}
+.story .meta{font-size:13px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap}
+.story .ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.story .ctl input[type=number]{width:68px}
+.badge{font:700 11px 'JetBrains Mono',monospace;padding:2px 6px;border-radius:4px;background:var(--line2)}
+.badge.pin{background:var(--accent);color:var(--bg)}.badge.hid{background:var(--red);color:var(--bg)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td input[type=text],td input:not([type]){width:100%}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kpi b{display:block;font:700 26px 'JetBrains Mono',monospace;color:var(--accent);direction:ltr;text-align:right}
+.kpi span{font-size:13px;color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:3px;height:120px;direction:ltr;margin-top:10px}
+.chart i{flex:1;background:#2A3340;border-radius:2px 2px 0 0;min-height:2px;position:relative}
+.chart i:last-child{background:var(--accent)}
+.chart i:hover{background:var(--orange)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.login{max-width:420px;margin:12vh auto;text-align:center}
+.login input{width:100%;margin:12px 0;direction:ltr;text-align:center}
+.toast{position:fixed;bottom:20px;left:20px;background:var(--accent);color:var(--bg);padding:8px 14px;border-radius:8px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}.toast.err{background:var(--red)}
+.feed-ok{color:var(--accent)}.feed-bad{color:var(--orange)}
+textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',monospace;font-size:13px}
+.ltr{direction:ltr;text-align:left}
+</style>
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <div class="logo">ODD<span>MONITOR</span> · ניהול</div>
+  <p class="muted">הזינו את ה-ADMIN_TOKEN שהוגדר בשרת.</p>
+  <form id="loginForm"><input id="token" type="password" autocomplete="current-password" aria-label="טוקן ניהול"><button class="btn main" style="width:100%">כניסה</button></form>
+  <p id="loginErr" class="feed-bad"></p>
+</div>
+
+<div id="app" hidden>
+<header>
+  <div class="logo">ODD<span>MONITOR</span></div>
+  <nav id="tabs">
+    <button data-tab="stories" class="on">ידיעות</button>
+    <button data-tab="stats">סטטיסטיקה</button>
+    <button data-tab="feeds">מקורות</button>
+    <button data-tab="games">משחקים</button>
+    <button data-tab="live">שידורים</button>
+    <button data-tab="fakes">כותרות מזויפות</button>
+  </nav>
+  <span class="grow"></span>
+  <label class="small muted" title="הביקורים שלך בדפדפן הזה לא ייספרו ב-Umami"><input type="checkbox" id="umamiOff" style="vertical-align:middle"> לא לספור אותי ב-Umami</label>
+  <a class="btn" href="https://cloud.umami.is" target="_blank" rel="noopener">Umami ↗</a>
+  <a class="btn" href="/" target="_blank" rel="noopener">לאתר ↗</a>
+  <button class="btn" id="backup">⬇ גיבוי</button>
+  <button class="btn" id="logout">יציאה</button>
+</header>
+<main>
+  <ul class="problems" id="problems" hidden></ul>
+
+  <section data-panel="stories">
+    <div class="panel">
+      <div class="row">
+        <h2 style="margin:0">ידיעות</h2>
+        <span class="muted small" id="feedInfo"></span>
+        <span class="grow"></span>
+        <button class="btn main" id="refresh">משוך ידיעות עכשיו</button>
+      </div>
+      <div class="row small" id="feedStatus" style="margin-top:8px"></div>
+    </div>
+    <div class="panel">
+      <div class="row" style="margin-bottom:8px">
+        <input id="q" placeholder="חיפוש בכותרות…" style="flex:1;min-width:200px">
+        <select id="show"><option value="all">הכול</option><option value="visible">מוצגות</option><option value="hidden">מוסתרות</option><option value="edited">נערכו</option></select>
+        <select id="cat"><option value="">כל הקטגוריות</option></select>
+      </div>
+      <p class="muted small" style="margin:0 0 6px">"נעיצה" מציבה את הידיעה בראש העמוד במקום הדירוג האוטומטי (תווית EDITOR'S PICK). שינוי ציון או קטגוריה חל מיד באתר.</p>
+      <div id="stories"></div>
+    </div>
+  </section>
+
+  <section data-panel="stats" hidden>
+    <div class="panel"><h2>היום</h2><div class="kpis" id="kpis"></div></div>
+    <div class="panel"><h2>כניסות ב-30 הימים האחרונים</h2><div class="chart" id="chart"></div><div class="row small muted" style="justify-content:space-between;direction:ltr"><span id="chartFrom"></span><span>היום</span></div></div>
+    <div class="grid2">
+      <div class="panel"><h2>הידיעות הכי מעניינות</h2><table id="topStories"></table></div>
+      <div class="panel"><h2>משחקים</h2><table id="statGames"></table><h2 style="margin-top:16px">רדיו</h2><table id="statRadio"></table><h2 style="margin-top:16px">טלוויזיה</h2><table id="statTv"></table></div>
+    </div>
+    <div class="panel"><h2>לפי יום</h2><table id="dayTable"></table></div>
+    <p class="muted small">הספירה הפנימית סופרת אירועים באתר (כניסה, פתיחת תקציר, יציאה למקור, משחק, רדיו, טלוויזיה). מבקרים ייחודיים, מקורות תנועה, מדינות ומכשירים נמצאים ב-Umami.</p>
+  </section>
+
+  <section data-panel="feeds" hidden>
+    <div class="panel"><h2>מקורות RSS</h2><p class="muted small">אפשר להוסיף כל פיד RSS או Atom. אחרי שמירה לוחצים "משוך ידיעות עכשיו" בלשונית הידיעות.</p><div id="feedsEd"></div></div>
+  </section>
+  <section data-panel="games" hidden>
+    <div class="panel"><h2>משחקים יומיים</h2>
+      <p class="muted small">"Embed" = כתובת להטמעה בתוך החלון. מלאו רק אחרי שהיוצר אישר הטמעה; בלי זה המשחק נפתח באתר היוצר. "בסיס" = מספר שמתווסף ל"שיחקו היום" (0 = רק הספירה האמיתית). Odd or Not? הוא המשחק שלנו ותמיד נשאר ראשון.</p>
+      <div id="gamesEd"></div></div>
+  </section>
+  <section data-panel="live" hidden>
+    <div class="panel"><h2>ערוצי טלוויזיה (YouTube)</h2><p class="muted small">Channel ID מתחיל ב-UC. "דף" = הקישור "Watch on YouTube".</p><div id="channelsEd"></div></div>
+    <div class="panel"><h2>תחנות רדיו</h2><p class="muted small">כתובת שידור ישירה (mp3/aac) שמתחילה ב-https.</p><div id="radiosEd"></div></div>
+  </section>
+  <section data-panel="fakes" hidden>
+    <div class="panel"><h2>כותרות מזויפות ל-Odd or Not?</h2><p class="muted small">כותרת אחת בכל שורה, באנגלית. כל יום נבחרות 4 מהן לצד 4 כותרות אמיתיות מהפיד.</p>
+      <textarea id="fakesEd"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn main" id="saveFakes">שמירה</button><span class="muted small" id="fakesCount"></span></div></div>
+  </section>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const CATS = { animals: 'חיות משוחררות', records: 'שיאי עולם', lottery: 'מזל בלוטו', finds: 'מציאות מוזרות', good: 'שומרי הטוב', odd: 'סתם מוזר' };
+  let token = localStorage.getItem('oddmonitor.adminToken') || '';
+  let data = null, settings = null;
+
+  const toast = (msg, err) => { const t = $('toast'); t.textContent = msg; t.className = 'toast on' + (err ? ' err' : ''); clearTimeout(t._t); t._t = setTimeout(() => (t.className = 'toast'), 2200); };
+  async function api(path, opts = {}) {
+    const r = await fetch('/api/admin/' + path, { ...opts, headers: { 'Content-Type': 'application/json', 'x-admin-token': token, ...(opts.headers || {}) } });
+    if (r.status === 401) { const b = await r.json().catch(() => ({})); showLogin(b.setup ? b.setup.join(' ') : 'טוקן שגוי'); throw new Error('401'); }
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(b.error || r.status);
+    return b;
+  }
+  const ago = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s < 3600 ? `לפני ${Math.max(1, Math.floor(s / 60))} דק׳` : s < 86400 ? `לפני ${Math.floor(s / 3600)} שע׳` : `לפני ${Math.floor(s / 86400)} ימים`; };
+
+  function showLogin(err) { $('app').hidden = true; $('login').hidden = false; $('loginErr').textContent = err || ''; $('token').focus(); }
+  $('loginForm').onsubmit = async (e) => { e.preventDefault(); token = $('token').value.trim(); localStorage.setItem('oddmonitor.adminToken', token); start(); };
+  $('logout').onclick = () => { localStorage.removeItem('oddmonitor.adminToken'); token = ''; showLogin(); };
+  try { $('umamiOff').checked = localStorage.getItem('umami.disabled') === '1'; } catch {}
+  $('umamiOff').onchange = (e) => { try { e.target.checked ? localStorage.setItem('umami.disabled', '1') : localStorage.removeItem('umami.disabled'); } catch {} };
+
+  // ---------- tabs ----------
+  $('tabs').onclick = (e) => {
+    const b = e.target.closest('[data-tab]'); if (!b) return;
+    document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
+    if (b.dataset.tab === 'stats') loadStats();
+  };
+
+  // ---------- stories ----------
+  $('cat').innerHTML += Object.entries(CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  async function loadOverview() {
+    data = await api('overview');
+    $('problems').hidden = !data.problems.length;
+    $('problems').innerHTML = data.problems.map((p) => `<li>${esc(p)}</li>`).join('');
+    $('feedInfo').textContent = `${data.items.length} ידיעות בארכיון · משיכה אחרונה ${data.updated ? ago(data.updated) : '—'} · אוטומטית כל ${data.fetchMinutes} דק׳`;
+    $('feedStatus').innerHTML = (data.feedsStatus || []).map((f) => `<span class="${f.ok ? 'feed-ok' : 'feed-bad'}" title="${esc(f.error || '')}">● ${esc(f.name)} ${f.ok ? `(${f.count}${f.added ? `, ${f.added} חדשות` : ''})` : '— לא עונה'}</span>`).join('');
+    renderStories();
+  }
+  function renderStories() {
+    const q = $('q').value.trim().toLowerCase(), show = $('show').value, cat = $('cat').value;
+    const list = data.items.filter((i) => {
+      const ov = i.ov || {};
+      if (q && !(ov.title || i.title).toLowerCase().includes(q)) return false;
+      if (show === 'hidden' && !ov.hidden) return false;
+      if (show === 'visible' && ov.hidden) return false;
+      if (show === 'edited' && !i.ov) return false;
+      if (cat && (ov.cat || i.cat) !== cat) return false;
+      return true;
+    }).slice(0, 150);
+    $('stories').innerHTML = list.map((i) => {
+      const ov = i.ov || {}, pinned = data.pinned === i.id;
+      return `<div class="story${ov.hidden ? ' hidden-item' : ''}${pinned ? ' pinned' : ''}" data-id="${i.id}">
+        <div>
+          <div class="t"><input value="${esc(ov.title || i.title)}" data-f="title" aria-label="כותרת" title="עריכת כותרת – Enter לשמירה"></div>
+          <div class="meta">${pinned ? '<span class="badge pin">נעוצה</span>' : ''}${ov.hidden ? '<span class="badge hid">מוסתרת</span>' : ''}
+            <span class="mono">${esc(i.source)}</span><span>${ago(i.published)}</span>${i.place ? `<span>${esc(i.place)}</span>` : ''}
+            <span>👁 ${i.expands} תקצירים · ↗ ${i.clicks} למקור</span><a href="${esc(i.link)}" target="_blank" rel="noopener">מקור ↗</a>
+            ${ov.title ? `<span class="muted ltr" title="הכותרת המקורית">מקור: ${esc(i.title)}</span>` : ''}</div>
+        </div>
+        <div class="ctl">
+          <select data-f="cat" aria-label="קטגוריה">${Object.entries(CATS).map(([k, v]) => `<option value="${k}"${(ov.cat || i.cat) === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
+          <input type="number" step="0.1" min="0" max="10" value="${ov.score ?? i.score}" data-f="score" aria-label="ציון מוזרות" title="ציון מוזרות">
+          <button class="btn sm" data-act="pin">${pinned ? 'בטל נעיצה' : 'נעץ למעלה'}</button>
+          <button class="btn sm${ov.hidden ? '' : ' danger'}" data-act="hide">${ov.hidden ? 'החזר' : 'הסתר'}</button>
+        </div></div>`;
+    }).join('') || '<p class="muted">אין ידיעות שמתאימות לסינון.</p>';
+  }
+  ['q', 'show', 'cat'].forEach((id) => ($(id).oninput = renderStories));
+  async function patch(id, body) {
+    try {
+      const r = await api('items/' + id, { method: 'PATCH', body: JSON.stringify(body) });
+      const it = data.items.find((x) => x.id === id); it.ov = r.ov; data.pinned = r.pinned;
+      renderStories(); toast('נשמר');
+    } catch (e) { if (e.message !== '401') toast('שגיאה: ' + e.message, true); }
+  }
+  $('stories').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const row = b.closest('.story'), id = row.dataset.id, it = data.items.find((x) => x.id === id);
+    if (b.dataset.act === 'hide') patch(id, { hidden: !(it.ov && it.ov.hidden) });
+    if (b.dataset.act === 'pin') patch(id, { pinned: data.pinned !== id });
+  });
+  $('stories').addEventListener('change', (e) => {
+    const f = e.target.dataset.f; if (!f) return;
+    const id = e.target.closest('.story').dataset.id, it = data.items.find((x) => x.id === id);
+    if (f === 'cat') patch(id, { cat: e.target.value === it.cat ? null : e.target.value });
+    if (f === 'score') patch(id, { score: Number(e.target.value) === it.score ? null : e.target.value });
+    if (f === 'title') patch(id, { title: e.target.value.trim() === it.title ? '' : e.target.value });
+  });
+  $('stories').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.f === 'title') e.target.blur(); });
+  $('refresh').onclick = async () => {
+    const b = $('refresh'); b.disabled = true; b.textContent = 'מושך…';
+    try { const r = await api('refresh', { method: 'POST' }); toast(`${r.stories} ידיעות בארכיון`); await loadOverview(); }
+    catch (e) { if (e.message !== '401') toast('שגיאה: ' + e.message, true); }
+    b.disabled = false; b.textContent = 'משוך ידיעות עכשיו';
+  };
+
+  // ---------- list editors (feeds / games / channels / radios) ----------
+  const EDITORS = {
+    feeds: { el: 'feedsEd', cols: [['enabled', 'פעיל', 'b'], ['name', 'שם', 's', 110], ['url', 'כתובת RSS', 's']] },
+    games: { el: 'gamesEd', cols: [['name', 'שם', 's', 130], ['kind', 'סוג', 's'], ['by', 'יוצר', 's', 110], ['url', 'קישור', 's'], ['embed', 'Embed', 's'], ['blurb', 'תיאור', 's'], ['base', 'בסיס', 'n', 70]] },
+    channels: { el: 'channelsEd', cols: [['enabled', 'פעיל', 'b'], ['name', 'שם', 's', 160], ['yt', 'Channel ID', 's', 230], ['page', 'דף', 's']] },
+    radios: { el: 'radiosEd', cols: [['enabled', 'פעיל', 'b'], ['name', 'שם', 's', 160], ['desc', 'תיאור', 's'], ['src', 'כתובת שידור', 's']] },
+  };
+  function renderEditor(key) {
+    const ed = EDITORS[key], rows = settings[key];
+    $(ed.el).innerHTML = `<table><tr>${ed.cols.map((c) => `<th${c[3] ? ` style="width:${c[3]}px"` : ''}>${c[1]}</th>`).join('')}<th style="width:110px"></th></tr>
+      ${rows.map((r, i) => `<tr data-i="${i}">${ed.cols.map(([f, , t]) => `<td>${t === 'b' ? `<input type="checkbox" data-f="${f}"${r[f] !== false ? ' checked' : ''}>` : `<input class="${t === 'n' ? '' : 'ltr'}" ${t === 'n' ? 'type="number" min="0"' : ''} data-f="${f}" value="${esc(r[f] ?? '')}"${key === 'games' && r.house && ['url', 'embed', 'by'].includes(f) ? ' disabled' : ''}>`}</td>`).join('')}
+        <td><button class="btn sm" data-up="${i}" title="למעלה">▲</button> ${key === 'games' && r.house ? '' : `<button class="btn sm danger" data-del="${i}">מחק</button>`}</td></tr>`).join('')}
+      </table><div class="row" style="margin-top:10px"><button class="btn" data-add>+ הוסף</button><button class="btn main" data-save>שמירה</button></div>`;
+  }
+  Object.entries(EDITORS).forEach(([key, ed]) => {
+    const el = $(ed.el);
+    el.addEventListener('input', (e) => {
+      const tr = e.target.closest('tr[data-i]'), f = e.target.dataset.f; if (!tr || !f) return;
+      const t = ed.cols.find((c) => c[0] === f)[2];
+      settings[key][+tr.dataset.i][f] = t === 'b' ? e.target.checked : t === 'n' ? Number(e.target.value) : e.target.value;
+    });
+    el.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-add]')) { settings[key].push(key === 'games' ? { base: 0 } : { enabled: true }); renderEditor(key); }
+      const del = e.target.closest('[data-del]'); if (del) { settings[key].splice(+del.dataset.del, 1); renderEditor(key); }
+      const up = e.target.closest('[data-up]'); if (up && +up.dataset.up > 0) { const a = settings[key], i = +up.dataset.up; [a[i - 1], a[i]] = [a[i], a[i - 1]]; renderEditor(key); }
+      if (e.target.closest('[data-save]')) {
+        try { await api('settings', { method: 'PUT', body: JSON.stringify({ [key]: settings[key] }) }); settings = await api('settings'); renderEditor(key); toast('נשמר'); }
+        catch (err) { if (err.message !== '401') toast('שגיאה: ' + err.message, true); }
+      }
+    });
+  });
+  $('fakesEd').oninput = () => { $('fakesCount').textContent = $('fakesEd').value.split('\n').filter((s) => s.trim()).length + ' כותרות'; };
+  $('saveFakes').onclick = async () => {
+    try { await api('settings', { method: 'PUT', body: JSON.stringify({ fakes: $('fakesEd').value.split('\n') }) }); toast('נשמר'); }
+    catch (e) { if (e.message !== '401') toast('שגיאה: ' + e.message, true); }
+  };
+
+  // ---------- stats ----------
+  async function loadStats() {
+    const s = await api('stats');
+    const t = s.days[s.days.length - 1];
+    const K = [['opened', 'כניסות'], ['expands', 'פתיחות תקציר'], ['clicks', 'יציאות למקור'], ['games', 'כניסות למשחקים'], ['quiz', 'תשובות ב-Odd or Not?'], ['radio', 'הפעלות רדיו'], ['tv', 'צפיות בטלוויזיה']];
+    $('kpis').innerHTML = K.map(([k, l]) => `<div class="kpi"><b>${(t[k] || 0).toLocaleString('he-IL')}</b><span>${l}</span></div>`).join('');
+    const max = Math.max(1, ...s.days.map((d) => d.opened));
+    $('chart').innerHTML = s.days.map((d) => `<i style="height:${(d.opened / max) * 100}%" title="${d.day}: ${d.opened} כניסות"></i>`).join('');
+    $('chartFrom').textContent = s.days[0].day;
+    const tbl = (rows, head) => `<tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>` + (rows.length ? rows.join('') : `<tr><td colspan="${head.length}" class="muted">עוד אין נתונים</td></tr>`);
+    $('topStories').innerHTML = tbl(s.topStories.map((x) => `<tr><td class="ltr"><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a></td><td class="mono">${x.expands}</td><td class="mono">${x.clicks}</td></tr>`), ['ידיעה', 'תקציר', 'למקור']);
+    const simple = (list) => tbl(list.map((x) => `<tr><td>${esc(x.name)}</td><td class="mono">${x.n}</td></tr>`), ['שם', 'סה״כ']);
+    $('statGames').innerHTML = simple(s.games); $('statRadio').innerHTML = simple(s.radio); $('statTv').innerHTML = simple(s.tv);
+    $('dayTable').innerHTML = tbl(s.days.slice().reverse().filter((d) => d.opened || d.clicks || d.games).map((d) => `<tr><td class="mono">${d.day}</td>${K.map(([k]) => `<td class="mono">${d[k] || 0}</td>`).join('')}</tr>`), ['יום', ...K.map((k) => k[1])]);
+  }
+
+  $('backup').onclick = async () => {
+    try {
+      const r = await fetch('/api/admin/backup', { headers: { 'x-admin-token': token } });
+      const blob = await r.blob(); const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = `oddmonitor-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    } catch { toast('הגיבוי נכשל', true); }
+  };
+
+  async function start() {
+    if (!token) return showLogin();
+    try {
+      await loadOverview();
+      settings = await api('settings');
+      Object.keys(EDITORS).forEach(renderEditor);
+      $('fakesEd').value = settings.fakes.join('\n'); $('fakesEd').oninput();
+      $('login').hidden = true; $('app').hidden = false;
+    } catch (e) { if (e.message !== '401') showLogin('השרת לא עונה: ' + e.message); }
+  }
+  start();
+})();
+</script>
+</body>
+</html>

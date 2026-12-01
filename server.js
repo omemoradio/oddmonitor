@@ -1,0 +1,391 @@
+// OddMonitor – שרת אחד בלי תלויות (Node 18+).
+// מגיש את האתר, מושך פידי RSS של חדשות מוזרות, סופר אירועים, ומפעיל את דף הניהול (/admin).
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = Number(process.env.PORT) || 3000;
+const TZ = 'Asia/Jerusalem';
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
+const FETCH_MINUTES = Math.max(5, Number(process.env.FETCH_MINUTES) || 15);
+const MAX_ITEMS = 400;
+const UMAMI_WEBSITE_ID = (process.env.UMAMI_WEBSITE_ID || '').trim();
+const setupProblems = [];
+
+const ADMIN_TOKEN_RAW = (process.env.ADMIN_TOKEN || '').trim();
+let ADMIN_TOKEN = ADMIN_TOKEN_RAW;
+if (!ADMIN_TOKEN_RAW) setupProblems.push('לא הוגדר ADMIN_TOKEN. דף הניהול נעול עד שתגדירו אותו.');
+else if (!/^[\x21-\x7E]+$/.test(ADMIN_TOKEN_RAW)) {
+  setupProblems.push('ADMIN_TOKEN חייב להיות באנגלית בלבד (בלי עברית ובלי רווחים). דף הניהול נעול עד שתתקנו.');
+  ADMIN_TOKEN = '';
+}
+if (!UMAMI_WEBSITE_ID) setupProblems.push('לא הוגדר UMAMI_WEBSITE_ID, ולכן התנועה לאתר לא נשלחת ל-Umami. הספירה הפנימית עובדת בכל מקרה.');
+
+// ---------- קבצי נתונים ----------
+fs.mkdirSync(DATA_DIR, { recursive: true });
+function readJson(file, fallback) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; }
+}
+function writeJson(file, data) {
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data));
+  fs.renameSync(tmp, file);
+}
+(function checkPersistence() {
+  if (!process.env.RENDER) return;
+  if (!process.env.DATA_DIR) {
+    setupProblems.push('לא הוגדר DATA_DIR, ולכן הנתונים נמחקים בכל עדכון או הפעלה מחדש. הוסיפו דיסק (Disks) עם Mount Path ‏/var/data ומשתנה DATA_DIR=/var/data.');
+    return;
+  }
+  try {
+    const mounts = fs.readFileSync('/proc/mounts', 'utf8').split('\n').map((l) => l.split(' ')[1]).filter(Boolean);
+    const onMount = mounts.some((m) => m !== '/' && (DATA_DIR === m || DATA_DIR.startsWith(m.replace(/\/$/, '') + '/')));
+    if (!onMount) setupProblems.push(`DATA_DIR=${DATA_DIR} לא נמצא על דיסק קבוע, ולכן הנתונים נמחקים בכל עדכון. ב-Render: Disks → Add Disk עם Mount Path זהה בדיוק (${DATA_DIR}).`);
+  } catch {}
+})();
+
+const NEWS_FILE = path.join(DATA_DIR, 'news.json');
+const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
+const STATS_FILE = path.join(DATA_DIR, 'stats.json');
+
+// ---------- הגדרות (נערכות בדף הניהול) ----------
+const DEFAULT_SETTINGS = {
+  feeds: [
+    { id: 'upi', name: 'UPI', url: 'https://rss.upi.com/news/odd_news.rss', enabled: true },
+    { id: 'sky', name: 'SKY', url: 'https://feeds.skynews.com/feeds/rss/strange.xml', enabled: true },
+    { id: 'metro', name: 'METRO', url: 'https://metro.co.uk/news/weird/feed/', enabled: true },
+    { id: 'mirror', name: 'MIRROR', url: 'https://www.mirror.co.uk/news/weird-news/?service=rss', enabled: true },
+  ],
+  // overrides לפי מזהה ידיעה: { hidden, cat, score, title }
+  items: {},
+  pinned: null,
+  games: [
+    { id: 'odd', name: 'Odd or Not?', kind: 'Real or fake headline', by: 'OddMonitor', base: 0, house: true },
+    { id: 'geoquest', name: 'GeoQuest', kind: 'Geography · find 7 countries', by: 'geoquest.gg', base: 0, url: 'https://www.alldle.net/game/geoquest', embed: '', blurb: 'A country and its flag appear — click where it lies on the world map. Seven countries a day.' },
+    { id: 'worldle', name: 'Worldle', kind: 'Geography · guess the shape', by: 'its creator', base: 0, url: 'https://www.alldle.net/game/worldle', embed: '', blurb: 'Guess the country from its silhouette in six tries.' },
+    { id: 'travle', name: 'travle', kind: 'Geography · route between countries', by: 'its creator', base: 0, url: 'https://www.alldle.net/game/travle', embed: '', blurb: 'Find the shortest chain of countries between two others.' },
+    { id: 'bandle', name: 'Bandle', kind: 'Music · guess the song', by: 'its creator', base: 0, url: 'https://www.alldle.net/game/bandle', embed: '', blurb: 'Guess the song as instruments are added one by one.' },
+    { id: 'bracket', name: 'Bracket City', kind: 'Words · nested clues', by: 'its creator', base: 0, url: 'https://www.alldle.net/game/bracket-city', embed: '', blurb: 'Solve clues inside clues until the whole sentence is revealed.' },
+  ],
+  fakes: [
+    'Swiss village bans whistling on Tuesdays after noise complaint',
+    'Man builds working submarine out of 400 old bathtubs',
+    'Library fines patron $3,000 for book returned three centuries late',
+    'Town council votes to give its oldest oak tree a driver’s license',
+    'Goldfish completes maze faster than local mayor in charity race',
+    'Bakery accidentally bakes wedding ring into 2,000 croissants',
+    'Seagull elected class president at coastal elementary school',
+    'Man ordered to pay parking fines for a car he only dreamed about',
+    'Penguin escapes aquarium, found waiting in line at fish market',
+    'Village swaps all its street signs for emojis to attract tourists',
+  ],
+  channels: [
+    { id: 'sky', name: 'SKY NEWS', yt: 'UCoMdktPbSTixAyNGwb-UYkQ', page: 'https://www.youtube.com/@SkyNews/live', enabled: true },
+    { id: 'euro', name: 'EURONEWS', yt: 'UCSrZ3UV4jOidv8ppoVuvW9Q', page: 'https://www.youtube.com/@euronews/live', enabled: true },
+    { id: 'f24', name: 'FRANCE 24', yt: 'UCQfwfsi5VrQ8yKZ-UWmAEFg', page: 'https://www.youtube.com/@FRANCE24English/live', enabled: true },
+    { id: 'dw', name: 'DW NEWS', yt: 'UCknLrEdhRCp1aegoMqRaCZg', page: 'https://www.youtube.com/@dwnews/live', enabled: true },
+    { id: 'aje', name: 'AL JAZEERA ENGLISH', yt: 'UCNye-wNBqNL5ZzHSJj3l8Bg', page: 'https://www.youtube.com/@aljazeeraenglish/live', enabled: true },
+    { id: 'abc', name: 'ABC NEWS LIVE', yt: 'UCBi2mrWuNuyYy4gbM6fU18Q', page: 'https://www.youtube.com/@ABCNews/live', enabled: true },
+  ],
+  radios: [
+    { id: 'bbc', name: 'BBC World Service', desc: 'News & documentaries · London', src: 'https://stream.live.vc.bbcmedia.co.uk/bbc_world_service', enabled: true },
+    { id: 'npr', name: 'NPR News', desc: 'Public radio · Washington, DC', src: 'https://npr-ice.streamguys1.com/live.mp3', enabled: true },
+    { id: 'kexp', name: 'KEXP 90.3', desc: 'Independent music · Seattle', src: 'https://kexp-mp3-128.streamguys1.com/kexp128.mp3', enabled: true },
+    { id: 'rp', name: 'Radio Paradise', desc: 'Eclectic mix · listener-supported', src: 'https://stream.radioparadise.com/mp3-128', enabled: true },
+  ],
+};
+let settings = { ...DEFAULT_SETTINGS, ...readJson(SETTINGS_FILE, {}) };
+function saveSettings() { writeJson(SETTINGS_FILE, settings); }
+if (!fs.existsSync(SETTINGS_FILE)) saveSettings();
+
+// ---------- ארכיון הידיעות ----------
+let news = readJson(NEWS_FILE, { updated: null, feeds: [], items: [] });
+function saveNews() { writeJson(NEWS_FILE, news); }
+
+// ---------- סיווג, ציון ומיקום ----------
+const CATEGORIES = [
+  ['records', /world record|guinness world|record-breaking|breaks? (?:a |the )?record|sets? (?:a |the )?record|longest|largest|fastest|tallest|most ever/],
+  ['lottery', /lottery|jackpot|scratch-off|powerball|mega millions|lotto|raffle/],
+  ['animals', /\b(?:dog|cat|kitten|puppy|bear|raccoon|alligator|crocodile|snake|python|lizard|monkey|goose|geese|duck|cow|calf|bull|horse|goat|sheep|pig|deer|moose|owl|eagle|parrot|bird|shark|whale|seal|sea lion|octopus|squirrel|bat|fox|wolf|kangaroo|emu|llama|alpaca|tortoise|turtle|frog|rat|mouse|bees?|wasp|spider|animal|zoo|pet|worm)s?\b/],
+  ['good', /\bhero\b|returned|rescued|rescue|donat|kindness|good samaritan|reunited|apolog/],
+  ['finds', /\bfound\b|discover|unearth|bottle|ancient|auction|treasure|hidden|time capsule|artifact|fossil|meteorite|shipwreck/],
+];
+const BOOST = /bizarre|strange|mysterious|weird|unusual|baffl|giant|escaped|on the loose|stuck|upside down|haunted|ufo|alien|ghost|naked|accidentally|world record|centur|year-old|creepy/g;
+const PLACES = ['Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada', 'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont', 'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming', 'Ontario', 'Quebec', 'British Columbia', 'Alberta', 'Canada', 'England', 'Scotland', 'Wales', 'Ireland', 'Britain', 'London', 'France', 'Germany', 'Italy', 'Spain', 'Portugal', 'Netherlands', 'Belgium', 'Sweden', 'Norway', 'Denmark', 'Finland', 'Poland', 'Russia', 'Ukraine', 'Turkey', 'Greece', 'Japan', 'China', 'India', 'Thailand', 'Vietnam', 'Indonesia', 'Philippines', 'Australia', 'Queensland', 'New Zealand', 'Brazil', 'Mexico', 'Argentina', 'Chile', 'Peru', 'Colombia', 'South Africa', 'Kenya', 'Nigeria', 'Egypt', 'UAE', 'Dubai', 'Israel', 'Iceland', 'Switzerland', 'Austria', 'Mars'];
+const PLACE_ALIASES = { 'N.C.': 'North Carolina', 'N.Y.': 'New York', 'Calif.': 'California', 'Fla.': 'Florida', 'U.K.': 'Britain', 'United Arab Emirates': 'UAE', 'Dubai': 'UAE' };
+const PLACE_RE = PLACES.map((p) => [p, new RegExp('\\b' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b')]);
+
+const classify = (t) => { const low = t.toLowerCase(); for (const [c, re] of CATEGORIES) if (re.test(low)) return c; return 'odd'; };
+function score(t, key) {
+  const n = (t.toLowerCase().match(BOOST) || []).length;
+  const jitter = parseInt(crypto.createHash('md5').update(key).digest('hex').slice(0, 2), 16) / 255 * 2.2;
+  return Math.round(Math.min(6.2 + 0.6 * n + jitter, 9.8) * 10) / 10;
+}
+function findPlace(t) {
+  for (const [a, name] of Object.entries(PLACE_ALIASES)) if (t.includes(a)) return name;
+  for (const [p, re] of PLACE_RE) if (re.test(t)) return p;
+  return '';
+}
+
+// ---------- קריאת RSS/Atom בלי ספריות ----------
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', hellip: '…', pound: '£', euro: '€' };
+const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ENT[e.toLowerCase()] ?? m));
+function clean(s, limit) {
+  let t = decode(String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'));
+  t = decode(t.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  if (limit && t.length > limit) t = t.slice(0, limit - 1).replace(/\s+\S*$/, '') + '…';
+  return t;
+}
+const tag = (block, name) => { const m = block.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, 'i')); return m ? m[1] : ''; };
+function parseFeed(xml, feed) {
+  const blocks = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || xml.match(/<entry[\s>][\s\S]*?<\/entry>/gi) || [];
+  const out = [];
+  for (const b of blocks) {
+    const title = clean(tag(b, 'title'));
+    let link = clean(tag(b, 'link'));
+    if (!link) { const m = b.match(/<link[^>]*href="([^"]+)"/i); link = m ? decode(m[1]) : ''; }
+    if (!title || !/^https?:\/\//.test(link)) continue;
+    const summary = clean(tag(b, 'description') || tag(b, 'summary') || tag(b, 'content'), 240);
+    const d = new Date(clean(tag(b, 'pubDate') || tag(b, 'published') || tag(b, 'updated') || tag(b, 'dc:date')));
+    const key = link.split('?')[0];
+    const text = `${title} ${summary}`;
+    out.push({
+      id: crypto.createHash('sha1').update(key).digest('hex').slice(0, 12),
+      title, summary, link, source: feed.name,
+      published: (isNaN(d) ? new Date() : d).toISOString(),
+      cat: classify(text), score: score(text, key), place: findPlace(text),
+    });
+  }
+  return out;
+}
+
+let fetching = null;
+async function fetchAll() {
+  if (fetching) return fetching;
+  fetching = (async () => {
+    const byId = new Map(news.items.map((i) => [i.id, i]));
+    const feeds = [];
+    for (const f of settings.feeds.filter((x) => x.enabled)) {
+      try {
+        const r = await fetch(f.url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OddMonitorBot/1.0)', Accept: 'application/rss+xml, application/xml, text/xml' }, signal: AbortSignal.timeout(20000) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const got = parseFeed(await r.text(), f);
+        let added = 0;
+        for (const it of got) if (!byId.has(it.id)) { byId.set(it.id, it); added++; }
+        feeds.push({ id: f.id, name: f.name, ok: got.length > 0, count: got.length, added });
+      } catch (e) {
+        feeds.push({ id: f.id, name: f.name, ok: false, count: 0, error: String(e.message || e).slice(0, 120) });
+      }
+    }
+    const seen = new Set(), items = [];
+    for (const it of [...byId.values()].sort((a, b) => b.published.localeCompare(a.published))) {
+      const k = it.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 60);
+      if (seen.has(k)) continue;
+      seen.add(k); items.push(it);
+    }
+    const anyOk = feeds.some((f) => f.ok);
+    news = { updated: anyOk ? new Date().toISOString() : news.updated, feeds, items: items.slice(0, MAX_ITEMS) };
+    saveNews();
+    console.log(`📰 ${feeds.map((f) => `${f.name}:${f.ok ? f.count : 'X'}`).join(' ')} → ${news.items.length} stories`);
+    return news;
+  })().finally(() => { fetching = null; });
+  return fetching;
+}
+
+// הידיעות כפי שהגולשים רואים אותן: בלי מוסתרות, עם תיקוני העורך
+function publicItems() {
+  const ov = settings.items || {};
+  return news.items.filter((i) => !(ov[i.id] && ov[i.id].hidden)).map((i) => {
+    const o = ov[i.id];
+    return o ? { ...i, ...(o.title ? { title: o.title } : {}), ...(o.cat ? { cat: o.cat } : {}), ...(o.score != null ? { score: o.score } : {}) } : i;
+  });
+}
+
+// ---------- סטטיסטיקה פנימית ----------
+const stats = readJson(STATS_FILE, {});
+stats.days = stats.days || {};     // 'YYYY-MM-DD' (שעון ישראל) → מונים
+stats.stories = stats.stories || {}; // id → { clicks, expands }
+stats.games = stats.games || {};   // id → פתיחות (סה"כ)
+stats.radio = stats.radio || {};
+stats.tv = stats.tv || {};
+let statsDirty = false;
+const flushStats = () => { if (statsDirty) { statsDirty = false; try { writeJson(STATS_FILE, stats); } catch {} } };
+setInterval(flushStats, 5000).unref();
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { flushStats(); process.exit(0); });
+const dayIL = (ms = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(ms));
+const blankDay = () => ({ opened: 0, clicks: 0, expands: 0, games: 0, quiz: 0, radio: 0, tv: 0, gamesBy: {} });
+const ID_RE = /^[\w-]{1,40}$/;
+function recordStat(b) {
+  const e = String(b.e || ''), id = String(b.id || '');
+  if (!['open', 'click', 'expand', 'game', 'quiz', 'radio', 'tv'].includes(e)) return false;
+  if (e !== 'open' && e !== 'quiz' && !ID_RE.test(id)) return false;
+  const day = stats.days[dayIL()] = { ...blankDay(), ...(stats.days[dayIL()] || {}) };
+  if (e === 'open') day.opened++;
+  else if (e === 'click' || e === 'expand') {
+    if (!news.items.some((i) => i.id === id)) return false;
+    const s = stats.stories[id] = stats.stories[id] || { clicks: 0, expands: 0 };
+    if (e === 'click') { s.clicks++; day.clicks++; } else { s.expands++; day.expands++; }
+  } else if (e === 'game') {
+    if (!settings.games.some((g) => g.id === id)) return false;
+    stats.games[id] = (stats.games[id] || 0) + 1; day.games++; day.gamesBy[id] = (day.gamesBy[id] || 0) + 1;
+  } else if (e === 'quiz') day.quiz++;
+  else if (e === 'radio') { stats.radio[id] = (stats.radio[id] || 0) + 1; day.radio++; }
+  else if (e === 'tv') { stats.tv[id] = (stats.tv[id] || 0) + 1; day.tv++; }
+  statsDirty = true;
+  return true;
+}
+function statsSummary() {
+  const days = [];
+  for (let i = 29; i >= 0; i--) { const d = dayIL(Date.now() - i * 86400000); days.push({ day: d, ...blankDay(), ...(stats.days[d] || {}) }); }
+  const byId = new Map(news.items.map((i) => [i.id, i]));
+  const topStories = Object.entries(stats.stories).filter(([id]) => byId.has(id))
+    .map(([id, v]) => ({ id, title: byId.get(id).title, source: byId.get(id).source, link: byId.get(id).link, ...v }))
+    .sort((a, b) => (b.clicks + b.expands) - (a.clicks + a.expands)).slice(0, 15);
+  const name = (list, id) => (list.find((x) => x.id === id) || {}).name || id;
+  return {
+    days, topStories, since: Object.keys(stats.days).sort()[0] || null,
+    games: Object.entries(stats.games).map(([id, n]) => ({ id, name: name(settings.games, id), n })).sort((a, b) => b.n - a.n),
+    radio: Object.entries(stats.radio).map(([id, n]) => ({ id, name: name(settings.radios, id), n })).sort((a, b) => b.n - a.n),
+    tv: Object.entries(stats.tv).map(([id, n]) => ({ id, name: name(settings.channels, id), n })).sort((a, b) => b.n - a.n),
+  };
+}
+
+// ---------- HTTP ----------
+function send(res, status, body, headers = {}) {
+  const isObj = typeof body === 'object';
+  res.writeHead(status, { 'Content-Type': isObj ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
+  res.end(isObj ? JSON.stringify(body) : body);
+}
+function readBody(req, maxBytes = 1e6) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (c) => { data += c; if (data.length > maxBytes) { reject(new Error('הבקשה גדולה מדי')); req.destroy(); } });
+    req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}); } catch (e) { reject(e); } });
+    req.on('error', reject);
+  });
+}
+function isAdmin(req) {
+  if (!ADMIN_TOKEN) return false;
+  const a = Buffer.from(String(req.headers['x-admin-token'] || '')), b = Buffer.from(ADMIN_TOKEN);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8' };
+const UMAMI_TAG = UMAMI_WEBSITE_ID ? `<script defer src="https://cloud.umami.is/script.js" data-website-id="${UMAMI_WEBSITE_ID}" data-exclude-search="true"></script>` : '';
+function serveStatic(req, res, pathname) {
+  if (pathname === '/') pathname = '/index.html';
+  if (pathname === '/admin') pathname = '/admin.html';
+  const file = path.normalize(path.join(PUBLIC_DIR, pathname));
+  if (!file.startsWith(PUBLIC_DIR + path.sep)) return send(res, 403, 'Forbidden');
+  fs.readFile(file, (err, buf) => {
+    if (err) return send(res, 404, 'Not found');
+    const type = MIME[path.extname(file)] || 'application/octet-stream';
+    if (pathname === '/index.html') buf = Buffer.from(buf.toString('utf8').replace('<!--UMAMI-->', UMAMI_TAG));
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
+    res.end(buf);
+  });
+}
+const cleanList = (list, fields) => (Array.isArray(list) ? list : []).map((x) => {
+  const o = {};
+  for (const [k, t] of Object.entries(fields)) {
+    if (t === 'b') o[k] = x[k] !== false && x[k] !== 'false';
+    else if (t === 'n') o[k] = Math.max(0, Math.round(Number(x[k]) || 0));
+    else o[k] = String(x[k] ?? '').trim().slice(0, 500);
+  }
+  if (!ID_RE.test(o.id)) o.id = (o.name || 'x').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || crypto.randomBytes(3).toString('hex');
+  return o;
+});
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  const p = url.pathname;
+  try {
+    if (p === '/healthz') return send(res, 200, { ok: true, stories: news.items.length, updated: news.updated, problems: setupProblems });
+
+    if (p === '/api/news' && req.method === 'GET') {
+      const items = publicItems();
+      const pinned = settings.pinned && items.find((i) => i.id === settings.pinned) ? settings.pinned : null;
+      return send(res, 200, { updated: news.updated, feeds: news.feeds.map(({ name, ok, count }) => ({ name, ok, count })), pinned, items: items.slice(0, 200) }, { 'Cache-Control': 'public, max-age=30' });
+    }
+    if (p === '/api/config' && req.method === 'GET') {
+      const today = stats.days[dayIL()] || blankDay();
+      return send(res, 200, {
+        games: settings.games.map((g) => ({ ...g, played: (g.base || 0) + ((today.gamesBy || {})[g.id] || 0) })),
+        fakes: settings.fakes,
+        channels: settings.channels.filter((c) => c.enabled),
+        radios: settings.radios.filter((r) => r.enabled),
+      }, { 'Cache-Control': 'public, max-age=60' });
+    }
+    if (p === '/api/stats' && req.method === 'POST') {
+      const b = await readBody(req, 2000).catch(() => ({}));
+      recordStat(b);
+      return send(res, 204, '');
+    }
+
+    if (p.startsWith('/api/admin/')) {
+      if (!isAdmin(req)) return send(res, 401, { error: 'unauthorized', setup: ADMIN_TOKEN ? undefined : setupProblems });
+      if (p === '/api/admin/overview' && req.method === 'GET') {
+        const ov = settings.items || {};
+        return send(res, 200, {
+          problems: setupProblems, updated: news.updated, feedsStatus: news.feeds, fetchMinutes: FETCH_MINUTES, umami: !!UMAMI_WEBSITE_ID,
+          pinned: settings.pinned,
+          items: news.items.map((i) => ({ ...i, ov: ov[i.id] || null, clicks: (stats.stories[i.id] || {}).clicks || 0, expands: (stats.stories[i.id] || {}).expands || 0 })),
+        });
+      }
+      const m = p.match(/^\/api\/admin\/items\/([a-f0-9]{12})$/);
+      if (m && req.method === 'PATCH') {
+        const id = m[1];
+        if (!news.items.some((i) => i.id === id)) return send(res, 404, { error: 'הידיעה לא נמצאה' });
+        const b = await readBody(req);
+        const o = { ...(settings.items[id] || {}) };
+        if ('hidden' in b) o.hidden = !!b.hidden;
+        if ('cat' in b) o.cat = ['animals', 'records', 'lottery', 'finds', 'good', 'odd'].includes(b.cat) ? b.cat : undefined;
+        if ('score' in b) o.score = b.score === null || b.score === '' ? undefined : Math.max(0, Math.min(10, Math.round(Number(b.score) * 10) / 10));
+        if ('title' in b) o.title = String(b.title || '').trim().slice(0, 300) || undefined;
+        for (const k of Object.keys(o)) if (o[k] === undefined || o[k] === false) delete o[k];
+        if (Object.keys(o).length) settings.items[id] = o; else delete settings.items[id];
+        if ('pinned' in b) settings.pinned = b.pinned ? id : settings.pinned === id ? null : settings.pinned;
+        saveSettings();
+        return send(res, 200, { ok: true, ov: settings.items[id] || null, pinned: settings.pinned });
+      }
+      if (p === '/api/admin/refresh' && req.method === 'POST') {
+        await fetchAll();
+        return send(res, 200, { ok: true, updated: news.updated, feeds: news.feeds, stories: news.items.length });
+      }
+      if (p === '/api/admin/settings' && req.method === 'GET') {
+        const { feeds, games, fakes, channels, radios } = settings;
+        return send(res, 200, { feeds, games, fakes, channels, radios });
+      }
+      if (p === '/api/admin/settings' && req.method === 'PUT') {
+        const b = await readBody(req);
+        if ('feeds' in b) settings.feeds = cleanList(b.feeds, { id: 's', name: 's', url: 's', enabled: 'b' }).filter((f) => /^https?:\/\//.test(f.url));
+        if ('games' in b) settings.games = cleanList(b.games, { id: 's', name: 's', kind: 's', by: 's', url: 's', embed: 's', blurb: 's', base: 'n', house: 'b' }).map((g) => ({ ...g, house: g.id === 'odd' }));
+        if ('channels' in b) settings.channels = cleanList(b.channels, { id: 's', name: 's', yt: 's', page: 's', enabled: 'b' });
+        if ('radios' in b) settings.radios = cleanList(b.radios, { id: 's', name: 's', desc: 's', src: 's', enabled: 'b' });
+        if ('fakes' in b) settings.fakes = (Array.isArray(b.fakes) ? b.fakes : []).map((s) => String(s).trim().slice(0, 200)).filter(Boolean);
+        saveSettings();
+        return send(res, 200, { ok: true });
+      }
+      if (p === '/api/admin/stats' && req.method === 'GET') return send(res, 200, statsSummary());
+      if (p === '/api/admin/backup' && req.method === 'GET') {
+        return send(res, 200, { exported: new Date().toISOString(), settings, stats, news }, { 'Content-Disposition': `attachment; filename="oddmonitor-backup-${dayIL()}.json"` });
+      }
+      return send(res, 404, { error: 'not found' });
+    }
+    if (p.startsWith('/api/')) return send(res, 404, { error: 'not found' });
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
+    return serveStatic(req, res, p);
+  } catch (e) {
+    console.error(e);
+    return send(res, 500, { error: String(e.message || e) });
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`🛰️  OddMonitor on http://localhost:${PORT}  (admin: /admin)`);
+  for (const pr of setupProblems) console.log('⚠️  ' + pr);
+  fetchAll().catch((e) => console.error('fetch failed', e));
+  setInterval(() => fetchAll().catch((e) => console.error('fetch failed', e)), FETCH_MINUTES * 60 * 1000).unref();
+});
