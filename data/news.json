@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01T18:59:24+00:00",
+ "updated": "2026-12-01T19:00:43+00:00",
  "feeds": [
   {
    "name": "UPI",
@@ -13,18 +13,23 @@
   },
   {
    "name": "HUFFPOST",
+   "ok": false,
+   "count": 0
+  },
+  {
+   "name": "METRO",
    "ok": true,
-   "count": 0
+   "count": 22
   },
   {
-   "name": "ODDITY CENTRAL",
+   "name": "NY POST",
    "ok": false,
    "count": 0
   },
   {
-   "name": "FOX",
-   "ok": false,
-   "count": 0
+   "name": "MIRROR",
+   "ok": true,
+   "count": 25
   }
  ],
  "items": [
@@ -73,6 +78,160 @@
    "place": "Massachusetts"
   },
   {
+   "id": "25b0eb28363b",
+   "title": "Mysterious ‘crisps’ on Mars captured by Nasa robot",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/12/01/mysterious-crisps-mars-captured-nasa-robot-29829796/",
+   "source": "METRO",
+   "published": "2026-12-01T14:51:09+00:00",
+   "cat": "odd",
+   "score": 7.6,
+   "place": ""
+  },
+  {
+   "id": "1e5a1ca9321d",
+   "title": "Best overall supermarket named at food awards after beating Tesco, Aldi and M&S",
+   "summary": "One of the 'Big Four' supermarkets has been crowned the best overall at the 2026 Quality Food Awards, but it's not Tesco or Sainsbury's",
+   "link": "https://www.mirror.co.uk/lifestyle/best-overall-supermarket-named-food-37933194",
+   "source": "MIRROR",
+   "published": "2026-12-01T13:34:32+00:00",
+   "cat": "odd",
+   "score": 7.3,
+   "place": ""
+  },
+  {
+   "id": "441bd10f0e10",
+   "title": "Wingless flying car which can do 93mph takes to the skies over China",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/12/01/wingless-flying-car-can-93mph-takes-skies-china-29829799/",
+   "source": "METRO",
+   "published": "2026-12-01T13:31:30+00:00",
+   "cat": "odd",
+   "score": 6.3,
+   "place": "China"
+  },
+  {
+   "id": "d4ddbaaf19f1",
+   "title": "Damaged hair 'feels like silk' after one use of 'miracle' set cheaper than Boots",
+   "summary": "\"My hair feels softer, smoother, healthier than ever before, and it looks shiny and fuller. It also has an amazing scent.\"",
+   "link": "https://www.mirror.co.uk/money/shopping-deals/damaged-hair-feels-like-silk-37932267",
+   "source": "MIRROR",
+   "published": "2026-12-01T12:43:34+00:00",
+   "cat": "odd",
+   "score": 6.6,
+   "place": ""
+  },
+  {
+   "id": "f82046c6f602",
+   "title": "Bizarre items drivers have found in cars – from false limbs to a battered sausage",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/12/01/bizarre-items-drivers-found-cars-false-limbs-a-battered-sausage-29830114/",
+   "source": "METRO",
+   "published": "2026-12-01T12:15:43+00:00",
+   "cat": "finds",
+   "score": 8.8,
+   "place": ""
+  },
+  {
+   "id": "3ca05b6dbfce",
+   "title": "Incredible 4,000-year-old discovery could be the ‘world’s first pub’",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/12/01/incredible-4-000-year-old-discovery-worlds-first-pub-29827631/",
+   "source": "METRO",
+   "published": "2026-12-01T12:12:51+00:00",
+   "cat": "finds",
+   "score": 7.8,
+   "place": ""
+  },
+  {
+   "id": "6c36c12dfed0",
+   "title": "Children left unnerved by 'creepy' detail in Santa's Christmas parade",
+   "summary": "A Christmas parade with your family can really put you into the festive spirit, but one woman and her daughter were left baffled when a 'creepy' character appeared",
+   "link": "https://www.mirror.co.uk/lifestyle/christmas-parade-santa-creepy-detail-37932078",
+   "source": "MIRROR",
+   "published": "2026-12-01T12:09:26+00:00",
+   "cat": "odd",
+   "score": 8.9,
+   "place": ""
+  },
+  {
+   "id": "eeb24e288492",
+   "title": "‘Beautiful’ deep sea worm with ‘flowing locks of hair’ named after Dolly Parton",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/12/01/beautiful-deep-sea-worm-flowing-locks-hair-named-dolly-parton-29827635/",
+   "source": "METRO",
+   "published": "2026-12-01T12:01:38+00:00",
+   "cat": "odd",
+   "score": 8.3,
+   "place": ""
+  },
+  {
+   "id": "f36ce0ed9e0e",
+   "title": "Councillor sent £40k of unpaid driving fines - from motorists using his 'generic' address",
+   "summary": "Ed Fraser had letters demanding payment for unpaid congestion charges, ULEZ penalties, Dart Charge payments, and parking fines.",
+   "link": "https://www.mirror.co.uk/news/real-life-stories/councillor-sent-40k-unpaid-driving-37932330",
+   "source": "MIRROR",
+   "published": "2026-12-01T11:24:25+00:00",
+   "cat": "odd",
+   "score": 7.8,
+   "place": ""
+  },
+  {
+   "id": "e08941e34668",
+   "title": "European city dubbed 'Venice of the North' named cheapest for a winter break",
+   "summary": "The beautiful city welcomes more than 10 million tourists every year",
+   "link": "https://www.mirror.co.uk/travel/europes-cheapest-city-break-winter-37932219",
+   "source": "MIRROR",
+   "published": "2026-12-01T11:14:03+00:00",
+   "cat": "odd",
+   "score": 7.9,
+   "place": ""
+  },
+  {
+   "id": "ce4fb2ff1b26",
+   "title": "Mum fumes at child's part in Nativity as story 'gets rewritten to suit others'",
+   "summary": "A mum has fumed at her child's part in a school Nativity play as it's been alleged the Christmas story has been \"rewritten to suit others\". The topic has angered some parents",
+   "link": "https://www.mirror.co.uk/news/uk-news/mum-fumes-childs-part-nativity-37931641",
+   "source": "MIRROR",
+   "published": "2026-12-01T09:54:06+00:00",
+   "cat": "odd",
+   "score": 6.8,
+   "place": ""
+  },
+  {
+   "id": "0cf27598ad2b",
+   "title": "I tried a Disneyland Paris fast pass to see how many rides you can fit into a day",
+   "summary": "With prices starting from £83 per person, Disneyland Paris' Premier Access isn't cheap, so we tried to see how many rides we could get on in a day to see if it's worth paying extra for",
+   "link": "https://www.mirror.co.uk/travel/tried-disneyland-paris-fast-pass-37926344",
+   "source": "MIRROR",
+   "published": "2026-12-01T09:00:36+00:00",
+   "cat": "odd",
+   "score": 6.7,
+   "place": ""
+  },
+  {
+   "id": "363424e53c55",
+   "title": "Robins will flock to your garden if you make one RSPB-approved bird feeder change",
+   "summary": "The RSPB has shared its top tips for winter bird feeding, including where to position your bird feeder to attract robins and how high-energy food can help them survive freezing nights.",
+   "link": "https://www.mirror.co.uk/lifestyle/gardening/robins-flock-your-garden-you-37922635",
+   "source": "MIRROR",
+   "published": "2026-12-01T08:42:11+00:00",
+   "cat": "animals",
+   "score": 7.9,
+   "place": ""
+  },
+  {
+   "id": "196853333fd8",
+   "title": "Struggling single mum moved to tears by charity's incredible act of kindness before Christmas",
+   "summary": "EXCLUSIVE: Devoted mum-of-two speaks movingly about how her family received help to alleviate hardship, as the Mirror launches Christmas appeal for The Multibank charity",
+   "link": "https://www.mirror.co.uk/news/uk-news/cash-strapped-single-mum-moved-37929818",
+   "source": "MIRROR",
+   "published": "2026-12-01T07:00:00+00:00",
+   "cat": "good",
+   "score": 7.9,
+   "place": ""
+  },
+  {
    "id": "e532d7de7952",
    "title": "French town rejects ballot measure to silence church bells at night",
    "summary": "A town in western France voted to allow its local historic church to continue chiming its bells every 15 minutes at night.",
@@ -106,6 +265,17 @@
    "place": "Ohio"
   },
   {
+   "id": "9aead12ce922",
+   "title": "Netflix show 'so addictive' you'll be 'up until 'the early hours to binge it",
+   "summary": "Binge-worthy Netflix shows are something to look forward to, but it's rare that something makes you want to stay up and watch the whole thing - but this show could be your next obsession",
+   "link": "https://www.mirror.co.uk/tv/tv-news/netflix-show-so-addictive-youll-37927851",
+   "source": "MIRROR",
+   "published": "2026-11-30T16:06:01+00:00",
+   "cat": "odd",
+   "score": 7.0,
+   "place": ""
+  },
+  {
    "id": "ed8a5dfb2b74",
    "title": "Look: Charity worker rescues stranded octopus on Scottish beach",
    "summary": "An official with a Scottish environmental charity wound up coming to the rescue of an octopus he found \"stranded and drying out\" on the beach.",
@@ -114,6 +284,215 @@
    "published": "2026-11-30T15:50:03+00:00",
    "cat": "animals",
    "score": 6.9,
+   "place": ""
+  },
+  {
+   "id": "ac4c308c6855",
+   "title": "'I tried mince pies from Tesco, Sainsbury's, M&S, Lidl and more — 1 beat Mr Kipling'",
+   "summary": "There was a clear winner",
+   "link": "https://www.mirror.co.uk/money/shopping-deals/i-tried-mince-pies-tesco-37929331",
+   "source": "MIRROR",
+   "published": "2026-11-30T14:49:01+00:00",
+   "cat": "odd",
+   "score": 6.3,
+   "place": ""
+  },
+  {
+   "id": "b90f7543065a",
+   "title": "Magical Christmas market where you can see Santa fly is just 1.5hr flight from UK",
+   "summary": "A magical Christmas market where you can see Santa and his reindeers fly up into the sky three times a day is just an hour and a half away from the UK, and it's a must-visit",
+   "link": "https://www.mirror.co.uk/travel/europe/magical-christmas-market-you-can-37928625",
+   "source": "MIRROR",
+   "published": "2026-11-30T12:36:51+00:00",
+   "cat": "odd",
+   "score": 7.1,
+   "place": ""
+  },
+  {
+   "id": "01a2fad4f33f",
+   "title": "'I won £7.6 million on lottery – this is exactly what I'm going to do with it'",
+   "summary": "A man has shared how his life changed overnight after winning millions in the lottery - but despite the huge windfall, he's turned to social media for advice on what to do next",
+   "link": "https://www.mirror.co.uk/lifestyle/i-won-76-million-lottery-37928500",
+   "source": "MIRROR",
+   "published": "2026-11-30T11:58:54+00:00",
+   "cat": "lottery",
+   "score": 6.6,
+   "place": ""
+  },
+  {
+   "id": "a2836771cc12",
+   "title": "Argos shopper 'can't stop' vacuuming after saving £90 on Shark bagless upright",
+   "summary": "The Shark Navigator Bagless Upright Vacuum Cleaner is now under £100 at Argos, and shoppers say it's 'great for skirting boards and stairs'",
+   "link": "https://www.mirror.co.uk/money/shopping-deals/shark-navigator-slashed-at-argos-37928271",
+   "source": "MIRROR",
+   "published": "2026-11-30T11:21:48+00:00",
+   "cat": "animals",
+   "score": 7.8,
+   "place": ""
+  },
+  {
+   "id": "c799e9793d5f",
+   "title": "Alcoholic saved from death after doctors gave them a pig liver",
+   "summary": "In a groundbreaking clinical trial, a former alcoholic - who did 40 shots of vodka a day - has had a pig liver dialysis-like treatment in Salt Lake City, Utah",
+   "link": "https://www.mirror.co.uk/news/us-news/pig-liver-transplant-utah-alcoholic-37928413",
+   "source": "MIRROR",
+   "published": "2026-11-30T10:51:04+00:00",
+   "cat": "animals",
+   "score": 7.8,
+   "place": "Utah"
+  },
+  {
+   "id": "afe3c3710417",
+   "title": "New NHS blood test could help guide cancer treatment for thousands",
+   "summary": "58-year-old Chris Russell was diagnosed with cancer of unknown primary after finding a lump. He was involved in the testing that took place at the Christie and is now cancer-free. He said the testings and targeted…",
+   "link": "https://www.mirror.co.uk/news/health/nhs-blood-test-cancer-treatment-37928355",
+   "source": "MIRROR",
+   "published": "2026-11-30T10:40:22+00:00",
+   "cat": "odd",
+   "score": 9.0,
+   "place": ""
+  },
+  {
+   "id": "869c6b8f7d32",
+   "title": "Cardiologist explains 'non-negotiable' habit to slash blood pressure",
+   "summary": "Improving your heart health doesn’t have to involve a dramatic lifestyle overhaul",
+   "link": "https://www.mirror.co.uk/news/uk-news/cardiologist-non-negotiable-habit-blood-37927828",
+   "source": "MIRROR",
+   "published": "2026-11-30T08:42:06+00:00",
+   "cat": "odd",
+   "score": 8.2,
+   "place": ""
+  },
+  {
+   "id": "61008c7dbe2d",
+   "title": "Hedgehogs will keep visiting garden if 1 item is placed outdoors in December",
+   "summary": "In cold months like December, hedgehogs need our help. As the colder weather hits, it's wise to leave a key item outside, and it could help to encourage them to visit gardens",
+   "link": "https://www.mirror.co.uk/lifestyle/gardening/hedgehogs-keep-visiting-garden-1-37872905",
+   "source": "MIRROR",
+   "published": "2026-11-30T08:17:34+00:00",
+   "cat": "odd",
+   "score": 6.3,
+   "place": ""
+  },
+  {
+   "id": "ea16e2fbd1e8",
+   "title": "Dr Amir Khan says healthy diet means asking three questions rather than 'ban'",
+   "summary": "The Good Morning Britain GP says you need to know the wider picture",
+   "link": "https://www.mirror.co.uk/news/uk-news/dr-amir-khan-says-healthy-37927729",
+   "source": "MIRROR",
+   "published": "2026-11-30T07:48:10+00:00",
+   "cat": "odd",
+   "score": 8.2,
+   "place": "Britain"
+  },
+  {
+   "id": "b8fa604ab70a",
+   "title": "Woman left in agony after dentist leaves drill head lodged in her gum",
+   "summary": "Dina Brown compared the experience to Sweeney Todd",
+   "link": "https://www.mirror.co.uk/news/health/woman-left-agony-after-dentist-37926362",
+   "source": "MIRROR",
+   "published": "2026-11-29T10:35:58+00:00",
+   "cat": "odd",
+   "score": 7.0,
+   "place": ""
+  },
+  {
+   "id": "2bd648b9bce3",
+   "title": "'I found hidden room in parent's house after they died – it changes everything'",
+   "summary": "A woman was left stunned after helping clear out a family home following a heartbreaking loss - but it was what she stumbled across behind a seemingly ordinary wall that really caught her off guard",
+   "link": "https://www.mirror.co.uk/lifestyle/i-found-hidden-room-parents-37926188",
+   "source": "MIRROR",
+   "published": "2026-11-29T09:13:43+00:00",
+   "cat": "finds",
+   "score": 8.1,
+   "place": ""
+  },
+  {
+   "id": "04605e38f9e1",
+   "title": "'My Christmas Day is bliss because I start cooking dinner in November'",
+   "summary": "Claire avoids cooking chaos and spending December 25 stuck in the kitchen",
+   "link": "https://www.mirror.co.uk/lifestyle/food-drink/my-christmas-day-bliss-because-37923342",
+   "source": "MIRROR",
+   "published": "2026-11-27T15:34:39+00:00",
+   "cat": "odd",
+   "score": 7.5,
+   "place": ""
+  },
+  {
+   "id": "1cbb0f1fc539",
+   "title": "Mystery of Alexander the Great’s tomb may finally be solved after major discovery",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/27/mystery-alexander-greats-tomb-may-finally-solved-major-discovery-29820850/",
+   "source": "METRO",
+   "published": "2026-11-27T14:55:02+00:00",
+   "cat": "finds",
+   "score": 7.1,
+   "place": ""
+  },
+  {
+   "id": "ad601409016d",
+   "title": "Charming seaside town with no big chains has UK’s best high street",
+   "summary": "Lyme Regis in Dorset is regularly named among England's prettiest seaside towns and was ranked the third-best seaside resort in the UK in 2025",
+   "link": "https://www.mirror.co.uk/travel/charming-seaside-town-no-big-37922993",
+   "source": "MIRROR",
+   "published": "2026-11-27T14:35:14+00:00",
+   "cat": "odd",
+   "score": 8.2,
+   "place": "England"
+  },
+  {
+   "id": "af5bd4de99f3",
+   "title": "Rarest surnames in the UK at risk of extinction - is yours on there?",
+   "summary": "While some surnames have been passed down through generations, others are becoming increasingly rare across the UK, with experts warning that a number of unusual family names could soon disappear altogether",
+   "link": "https://www.mirror.co.uk/lifestyle/rarest-surnames-uk-risk-extinction-37922156",
+   "source": "MIRROR",
+   "published": "2026-11-27T13:18:59+00:00",
+   "cat": "odd",
+   "score": 8.3,
+   "place": ""
+  },
+  {
+   "id": "8e9345392407",
+   "title": "Ireland's Temple Bar erupts as major celebrity suddenly bursts into song",
+   "summary": "Ireland's Temple Bar recently erupted as a major celebrity suddenly started singing. He burst into song unexpectedly, and it's fair to say people were totally taken aback",
+   "link": "https://www.mirror.co.uk/lifestyle/irelands-temple-bar-erupts-major-37922657",
+   "source": "MIRROR",
+   "published": "2026-11-27T13:14:47+00:00",
+   "cat": "odd",
+   "score": 7.4,
+   "place": "Ireland"
+  },
+  {
+   "id": "60301a2b19ad",
+   "title": "Dave the trespassing cat who’s banned from a pharmacy could be feline of the year",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/27/dave-trespassing-cat-banned-a-pharmacy-feline-year-29823757/",
+   "source": "METRO",
+   "published": "2026-11-27T11:30:17+00:00",
+   "cat": "animals",
+   "score": 7.3,
+   "place": ""
+  },
+  {
+   "id": "7fb91d3ccc37",
+   "title": "‘I speak to animals – pets are rude about their owners and ginger cats are the worst’",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/26/i-speak-animals-pets-rude-owners-ginger-cats-worst-29820849/",
+   "source": "METRO",
+   "published": "2026-11-26T14:20:27+00:00",
+   "cat": "animals",
+   "score": 7.4,
+   "place": ""
+  },
+  {
+   "id": "ea925af610dc",
+   "title": "Strange ‘doorway’ and ‘tool’ spotted on Mars could be ‘proof’ of alien life",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/26/structures-spotted-mars-nasa-proof-alien-life-says-ufologist-29821361/",
+   "source": "METRO",
+   "published": "2026-11-26T13:46:02+00:00",
+   "cat": "odd",
+   "score": 7.9,
    "place": ""
   },
   {
@@ -158,6 +537,17 @@
    "published": "2026-11-25T16:39:12+00:00",
    "cat": "animals",
    "score": 6.8,
+   "place": ""
+  },
+  {
+   "id": "0e4e290de456",
+   "title": "Unimpressed cat peers out of hole in street after getting stuck in drainpipe",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/25/unimpressed-cat-peers-hole-street-getting-stuck-drainpipe-29817774/",
+   "source": "METRO",
+   "published": "2026-11-25T12:31:52+00:00",
+   "cat": "animals",
+   "score": 7.4,
    "place": ""
   },
   {
@@ -227,6 +617,17 @@
    "place": "Turkey"
   },
   {
+   "id": "332891161480",
+   "title": "Could this new discovery solve the mystery of Noah’s Ark?",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/24/wood-found-final-resting-place-noahs-ark-matches-old-testament-timeline-29814881/",
+   "source": "METRO",
+   "published": "2026-11-24T13:46:47+00:00",
+   "cat": "finds",
+   "score": 7.3,
+   "place": ""
+  },
+  {
    "id": "af980158c300",
    "title": "England town erects bronze statue of beloved local cat",
    "summary": "Locals in Dorchester, England, attended the unveiling of a statue depicting one of the most beloved local residents: Susie the wandering cat.",
@@ -271,6 +672,17 @@
    "place": "Oklahoma"
   },
   {
+   "id": "4aa00cdbe5eb",
+   "title": "Police call in shaman to rid station of ‘evil spirits’",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/23/police-call-shaman-rid-station-evil-spirits-29813689/",
+   "source": "METRO",
+   "published": "2026-11-23T17:27:24+00:00",
+   "cat": "odd",
+   "score": 7.4,
+   "place": ""
+  },
+  {
    "id": "416dd247cd8d",
    "title": "Look: Cat rescued from deep inside Virginia underground drain",
    "summary": "Animal control officers and firefighters teamed up in Virginia to rescue cat found trapped deep inside an underground drain.",
@@ -302,6 +714,116 @@
    "cat": "odd",
    "score": 8.2,
    "place": "North Carolina"
+  },
+  {
+   "id": "9329f8e154dd",
+   "title": "Supergiant ‘Big Bao’ gobbles up ‘Little Bao’ in galactic game of Pac-Man",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/20/supergiant-big-bao-gobbles-little-bao-galactic-game-pac-man-29806061/",
+   "source": "METRO",
+   "published": "2026-11-20T13:26:10+00:00",
+   "cat": "odd",
+   "score": 7.7,
+   "place": ""
+  },
+  {
+   "id": "7959f46d944f",
+   "title": "Chicken crossing the road left woman injured after driver slammed on brakes",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/19/chicken-crossing-road-left-woman-injured-driver-forced-brake-abruptly-29804578/",
+   "source": "METRO",
+   "published": "2026-11-19T15:59:12+00:00",
+   "cat": "odd",
+   "score": 6.3,
+   "place": ""
+  },
+  {
+   "id": "0c1160d31848",
+   "title": "Space food is a step closer after spuds grown in ‘moon soil’ declared safe to eat",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/19/space-food-a-step-closer-spuds-grown-moon-soil-declared-safe-eat-29804049/",
+   "source": "METRO",
+   "published": "2026-11-19T12:56:22+00:00",
+   "cat": "odd",
+   "score": 6.4,
+   "place": ""
+  },
+  {
+   "id": "d5056aa77c07",
+   "title": "You can go ‘house-hunting’ at a gingerbread estate agent in London",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/18/can-go-house-hunting-a-gingerbread-estate-agent-london-29800878/",
+   "source": "METRO",
+   "published": "2026-11-18T14:32:38+00:00",
+   "cat": "odd",
+   "score": 8.2,
+   "place": "London"
+  },
+  {
+   "id": "2fd1319d90d1",
+   "title": "Are the videos of flying pterodactyls real? The experts give their verdict",
+   "summary": "'The strange creature attacked a dog and tried to carry it away.'",
+   "link": "https://metro.co.uk/2026/11/17/videos-a-pterodactyl-mexico-gone-viral-29798698/",
+   "source": "METRO",
+   "published": "2026-11-17T15:17:10+00:00",
+   "cat": "animals",
+   "score": 7.3,
+   "place": ""
+  },
+  {
+   "id": "47a4b15735e1",
+   "title": "Man wakes up in morgue covered in ‘corpse powder’ after being presumed dead",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/16/man-wakes-morgue-covered-corpse-powder-presumed-dead-29795982/",
+   "source": "METRO",
+   "published": "2026-11-16T15:05:31+00:00",
+   "cat": "odd",
+   "score": 6.6,
+   "place": ""
+  },
+  {
+   "id": "8df84e0c7af0",
+   "title": "Discovery of two supermassive black holes have left scientists absolutely baffled",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/13/discovery-two-supermassive-black-holes-left-scientists-absolutely-baffled-29791102/",
+   "source": "METRO",
+   "published": "2026-11-13T15:26:28+00:00",
+   "cat": "finds",
+   "score": 8.0,
+   "place": ""
+  },
+  {
+   "id": "4ae9b9577443",
+   "title": "Man ‘disembowelled by a hippo on his honeymoon’",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/13/man-disembowelled-a-hippo-honeymoon-29790132/",
+   "source": "METRO",
+   "published": "2026-11-13T14:09:47+00:00",
+   "cat": "odd",
+   "score": 8.0,
+   "place": ""
+  },
+  {
+   "id": "9417896ac301",
+   "title": "Rare bright yellow fish pulled from sea in ‘one in a million’ catch’",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/13/rare-bright-yellow-fish-pulled-sea-one-a-million-catch-29790913/",
+   "source": "METRO",
+   "published": "2026-11-13T13:57:19+00:00",
+   "cat": "odd",
+   "score": 7.1,
+   "place": ""
+  },
+  {
+   "id": "847d428a23da",
+   "title": "Object said to be ‘long-lost spacecraft’ mysteriously accelerating as it heads toward Earth",
+   "summary": "",
+   "link": "https://metro.co.uk/2026/11/12/object-said-long-lost-spacecraft-mysteriously-accelerating-heads-toward-earth-29787900/",
+   "source": "METRO",
+   "published": "2026-11-12T18:29:56+00:00",
+   "cat": "odd",
+   "score": 7.0,
+   "place": ""
   },
   {
    "id": "fad2d8be755a",
