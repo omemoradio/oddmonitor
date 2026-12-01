@@ -23,8 +23,9 @@ FEEDS = [
     ("UPI", "https://rss.upi.com/news/odd_news.rss"),
     ("SKY", "https://feeds.skynews.com/feeds/rss/strange.xml"),
     ("HUFFPOST", "https://www.huffpost.com/section/weird-news/feed"),
-    ("ODDITY CENTRAL", "https://www.odditycentral.com/feed"),
-    ("FOX", "https://moxie.foxnews.com/google-publisher/odd.xml"),
+    ("METRO", "https://metro.co.uk/news/weird/feed/"),
+    ("NY POST", "https://nypost.com/tag/weird-but-true/feed/"),
+    ("MIRROR", "https://www.mirror.co.uk/news/weird-news/?service=rss"),
 ]
 
 CATEGORIES = [
@@ -152,7 +153,7 @@ def main():
             got = fetch(name, url)
             for it in got:
                 by_id.setdefault(it["id"], it)
-            feeds.append({"name": name, "ok": True, "count": len(got)})
+            feeds.append({"name": name, "ok": len(got) > 0, "count": len(got)})
             print(f"{name}: {len(got)} items")
         except Exception as e:  # one bad feed must not stop the rest
             feeds.append({"name": name, "ok": False, "count": 0})
