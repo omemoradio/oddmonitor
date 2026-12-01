@@ -1,0 +1,272 @@
+{
+ "updated": "2026-12-01T18:55:55+00:00",
+ "feeds": [
+  {
+   "name": "UPI",
+   "ok": true,
+   "count": 20
+  },
+  {
+   "name": "SKY",
+   "ok": false,
+   "count": 0
+  },
+  {
+   "name": "HUFFPOST",
+   "ok": false,
+   "count": 0
+  },
+  {
+   "name": "ODDITY CENTRAL",
+   "ok": false,
+   "count": 0
+  },
+  {
+   "name": "FOX",
+   "ok": false,
+   "count": 0
+  }
+ ],
+ "items": [
+  {
+   "id": "39f1463fadba",
+   "title": "Large lizard caught after nearly a month on the loose in Tennessee",
+   "summary": "A pet Asian water monitor was reunited with its owner after roaming a neighborhood for about a month.",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T18:48:55+00:00",
+   "cat": "animals",
+   "score": 9.0,
+   "place": "Tennessee",
+   "seed": true
+  },
+  {
+   "id": "ae0de7b2e973",
+   "title": "N.C. man wins his second major lottery prize in two years",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T18:13:55+00:00",
+   "cat": "lottery",
+   "score": 6.2,
+   "place": "North Carolina",
+   "seed": true
+  },
+  {
+   "id": "9959b9b19afc",
+   "title": "Man spins 33 hula hoops while upside down to break world record",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T17:38:55+00:00",
+   "cat": "records",
+   "score": 7.8,
+   "place": "",
+   "seed": true
+  },
+  {
+   "id": "01cf60a39701",
+   "title": "Firefighters rescue kitten with head stuck in furniture",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T17:03:55+00:00",
+   "cat": "animals",
+   "score": 8.7,
+   "place": "",
+   "seed": true
+  },
+  {
+   "id": "93178c743a8c",
+   "title": "Dad unofficially breaks world record for running a mile with stroller",
+   "summary": "A former college track star ran a mile in 4:17 while pushing his daughter in a stroller.",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T16:28:55+00:00",
+   "cat": "records",
+   "score": 7.5,
+   "place": "",
+   "seed": true
+  },
+  {
+   "id": "5afb944a21f6",
+   "title": "Previously unknown 'Mario Bros.' game variant found at Wisconsin store",
+   "summary": "A retro store plans to auction 97 copies of an unknown version of a Nintendo cartridge.",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T15:53:55+00:00",
+   "cat": "finds",
+   "score": 8.2,
+   "place": "Wisconsin",
+   "seed": true
+  },
+  {
+   "id": "5863af972be6",
+   "title": "Large black bear takes a swim in California resident's pool",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T15:18:55+00:00",
+   "cat": "animals",
+   "score": 6.6,
+   "place": "California",
+   "seed": true
+  },
+  {
+   "id": "3f357c2ba95a",
+   "title": "Maryland man follows a gut feeling to $100,000 lottery prize",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T14:43:55+00:00",
+   "cat": "lottery",
+   "score": 7.1,
+   "place": "Maryland",
+   "seed": true
+  },
+  {
+   "id": "34b98289b239",
+   "title": "Soccer player breaks basketball world record with backheel kick in UAE",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T14:08:55+00:00",
+   "cat": "records",
+   "score": 9.0,
+   "place": "UAE",
+   "seed": true
+  },
+  {
+   "id": "87c860b6ce0f",
+   "title": "Pet goose hailed as a hero for alerting sleeping family to barn fire in Texas",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T13:33:55+00:00",
+   "cat": "animals",
+   "score": 6.5,
+   "place": "Texas",
+   "seed": true
+  },
+  {
+   "id": "42c10ebde81c",
+   "title": "Idaho man goes solo for his second Hungry Hungry Hippos world record",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T12:58:55+00:00",
+   "cat": "records",
+   "score": 7.3,
+   "place": "Idaho",
+   "seed": true
+  },
+  {
+   "id": "5acb4458475e",
+   "title": "Deputies help lasso escaped 1,500-pound bull in Alabama",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T12:23:55+00:00",
+   "cat": "animals",
+   "score": 8.1,
+   "place": "Alabama",
+   "seed": true
+  },
+  {
+   "id": "b15c45c9e409",
+   "title": "1,600-pound horse rescued from creek in Georgia",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T11:48:55+00:00",
+   "cat": "animals",
+   "score": 7.0,
+   "place": "Georgia",
+   "seed": true
+  },
+  {
+   "id": "7b7959df19cd",
+   "title": "Maryland man wins two $50,000 lottery prizes 11 years apart",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T11:13:55+00:00",
+   "cat": "lottery",
+   "score": 7.6,
+   "place": "Maryland",
+   "seed": true
+  },
+  {
+   "id": "211ab81ceaa8",
+   "title": "162-year-old bottle of Guinness from shipwreck might be drinkable",
+   "summary": "A diver found an 1864 bottle of stout, and scientists may try to recreate the recipe.",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T10:38:55+00:00",
+   "cat": "finds",
+   "score": 8.7,
+   "place": "",
+   "seed": true
+  },
+  {
+   "id": "e5cebc379d7b",
+   "title": "Cat, newborn kittens found living under parked police cruiser in Ontario",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T10:03:55+00:00",
+   "cat": "animals",
+   "score": 8.3,
+   "place": "Ontario",
+   "seed": true
+  },
+  {
+   "id": "fefaac983b75",
+   "title": "Indian woman's 8-foot, 10-inch hair breaks world record in India",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T09:28:55+00:00",
+   "cat": "records",
+   "score": 7.8,
+   "place": "India",
+   "seed": true
+  },
+  {
+   "id": "d57ad2c61d43",
+   "title": "Raccoon named Mayonesia rescued from mayonnaise jar in Dallas, Texas",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T08:53:55+00:00",
+   "cat": "animals",
+   "score": 7.6,
+   "place": "Texas",
+   "seed": true
+  },
+  {
+   "id": "92373b56268f",
+   "title": "Deputy chases small escaped cow out of Georgia road",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T08:18:55+00:00",
+   "cat": "animals",
+   "score": 6.9,
+   "place": "Georgia",
+   "seed": true
+  },
+  {
+   "id": "db204a697396",
+   "title": "Stolen book returned to California store after 40 years with apology, $100",
+   "summary": "",
+   "link": "https://www.upi.com/Odd_News/",
+   "source": "UPI",
+   "published": "2026-12-01T07:43:55+00:00",
+   "cat": "good",
+   "score": 6.9,
+   "place": "California",
+   "seed": true
+  }
+ ]
+}
