@@ -18,7 +18,7 @@
     ['tyo', 'TOKYO', 'Asia/Tokyo'], ['syd', 'SYDNEY', 'Australia/Sydney'], ['utc', 'UTC', 'UTC'],
   ];
   const RANGES = { '24H': 1, '3D': 3, '7D': 7 };
-  const RANGE_WORD = { '24H': 'DAY', '3D': '3 DAYS', '7D': 'WEEK' };
+  const RANGE_WORD = { '24H': 'DAY', '3D': 'LAST 3 DAYS', '7D': 'WEEK' };
 
   // Games, fake headlines, TV channels and radio stations come from the server (/api/config), edited in /admin.
   let GAMES = [], FAKES = [], CHANNELS = [], RADIOS = [];
