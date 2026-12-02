@@ -6,6 +6,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const root = $('breaking');
+  let feedMode = false; // visitor chose to see the regular feed during breaking
   let state = null, rev = -1, seen = new Set(), firstRender = true, videoKey = '', unread = 0, timer = null;
   const baseTitle = document.title;
 
@@ -76,7 +77,7 @@
   // ---------- render ----------
   function build(b) {
     root.innerHTML = `
-      <div class="bk-banner"><span class="bk-live"><span class="bk-dot"></span>LIVE</span><span class="bk-word">BREAKING NEWS</span><span class="bk-timer mono"><span class="on">ON AIR </span><b id="bkTimer">00:00:00</b></span></div>
+      <div class="bk-banner"><span class="bk-live"><span class="bk-dot"></span>LIVE</span><span class="bk-word">BREAKING NEWS</span><span class="bk-timer mono"><span class="on">ON AIR </span><b id="bkTimer">00:00:00</b></span><button type="button" class="bk-switch" data-bk-mode="feed">VIEW NEWS FEED <span aria-hidden="true">→</span></button></div>
       <div class="bk-head"><h1 id="bkHeadline"></h1><p id="bkSub"></p></div>
       <div class="bk-grid">
         <div class="bk-video" id="bkVideo"></div>
@@ -87,9 +88,12 @@
       </div>`;
   }
   function render(b) {
-    const wasActive = state && state.active;
+    const wasActive = state && state.active, prevStart = state && state.startedAt;
     state = b;
+    if (!b.active || (wasActive && prevStart !== b.startedAt)) feedMode = false;
     document.body.classList.toggle('is-breaking', !!b.active);
+    document.body.classList.toggle('bk-feed', !!b.active && feedMode);
+    renderStrip(b);
     window.ODD_BREAKING = !!b.active;
     const tab = document.querySelector('.tabs a[data-view="news"]');
     if (tab) tab.innerHTML = b.active ? '<span class="bk-tabdot"></span>BREAKING' : 'NEWSROOM';
@@ -109,8 +113,8 @@
     if (!document.hidden) document.title = `BREAKING: ${b.headline}`;
     $('bkSub').textContent = b.sub || '';
     $('bkSub').hidden = !b.sub;
-    const vk = b.video ? b.video.kind + ':' + b.video.id : '';
-    if (vk !== videoKey) { videoKey = vk; $('bkVideo').innerHTML = videoHTML(b.video); }
+    const vk = feedMode ? 'off' : b.video ? b.video.kind + ':' + b.video.id : '';
+    if (vk !== videoKey) { videoKey = vk; $('bkVideo').innerHTML = feedMode ? '' : videoHTML(b.video); }
     const fresh = b.entries.filter((e) => !seen.has(e.id));
     $('bkEntries').innerHTML = b.entries.length
       ? b.entries.map((e) => entryHTML(e, !firstRender && !seen.has(e.id))).join('')
@@ -147,6 +151,25 @@
       for (const func of ['unMute', 'playVideo']) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
       b.remove();
     } else { b.textContent = 'Use the player’s volume button'; setTimeout(() => b.remove(), 2500); }
+  });
+
+  // slim red strip on top of the regular feed, to get back to the live coverage
+  function renderStrip(b) {
+    const strip = $('bkStrip');
+    if (!b.active || !feedMode) { strip.hidden = true; return; }
+    strip.hidden = false;
+    strip.innerHTML = `<span class="bk-live"><span class="bk-dot"></span>LIVE</span><span class="bk-strip-text"><b>BREAKING:</b> ${esc(b.headline)}</span><button type="button" class="bk-switch" data-bk-mode="live">BACK TO LIVE COVERAGE <span aria-hidden="true">→</span></button>`;
+  }
+  function setMode(mode) {
+    feedMode = mode === 'feed';
+    if (state) render(state);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bk-mode]'); if (b) { setMode(b.dataset.bkMode); return; }
+    // the red BREAKING tab always brings the visitor back to the live coverage
+    const tab = e.target.closest('.tabs a[data-view="news"]');
+    if (tab && state && state.active && feedMode) setMode('live');
   });
 
   async function poll() {

@@ -184,7 +184,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes drop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes eq{0%,100%{height:20%}50%{height:100%}}
 /* ================= BREAKING NEWS MODE ================= */
-.is-breaking #view-news > .filters, .is-breaking #view-news > main.layout{display:none}
+.is-breaking:not(.bk-feed) #view-news > .filters, .is-breaking:not(.bk-feed) #view-news > main.layout{display:none}
+.is-breaking.bk-feed #breaking{display:none}
+.bk-switch{margin-left:12px;background:#fff;color:#E5202E;border:0;border-radius:4px;padding:7px 12px;font:700 12px var(--mono);letter-spacing:.08em;white-space:nowrap;cursor:pointer}
+.bk-switch:hover{background:#ffe1de}
+.bk-strip{display:flex;align-items:center;gap:14px;background:#E5202E;color:#fff;padding:8px 24px;font:13px var(--mono);letter-spacing:.04em}
+.bk-strip .bk-live{background:#fff;color:#E5202E;padding:3px 9px;border-radius:3px;font-weight:700;letter-spacing:.14em}
+.bk-strip .bk-live .bk-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#E5202E;margin-right:7px;animation:pulse 1s ease-in-out infinite}
+.bk-strip-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-strip .bk-switch{margin-left:auto}
 .bk{--bk:#E5202E;--bk2:#FF4D3D;padding:0 0 24px}
 .bk .bk-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fff;margin-right:8px;vertical-align:1px;animation:pulse 1s ease-in-out infinite}
 .bk-banner{display:flex;align-items:center;gap:16px;background:var(--bk);color:#fff;padding:10px 24px;font:700 14px var(--mono);letter-spacing:.14em;position:relative;overflow:hidden}
@@ -261,7 +269,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes bkzoom{0%{transform:scale(.7);opacity:0}25%{transform:scale(1.04);opacity:1}35%{transform:scale(1)}100%{transform:scale(1.02)}}
 @keyframes bktoast{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
 @keyframes bktoastout{to{opacity:0;transform:translateX(40px)}}
-@media (max-width:600px){.bk-banner{gap:10px;padding:8px 14px;font-size:12px}.bk-word{font-size:16px;letter-spacing:.12em;white-space:nowrap}.bk-timer .on{display:none}.bk-live{padding:2px 7px}}
+@media (max-width:600px){.bk-switch{padding:6px 9px;font-size:11px;margin-left:6px}.bk-strip{padding:8px 14px;gap:10px;flex-wrap:wrap}.bk-strip-text{flex-basis:100%;order:3;white-space:normal}.bk-banner{flex-wrap:wrap}.bk-banner{gap:10px;padding:8px 14px;font-size:12px}.bk-word{font-size:16px;letter-spacing:.12em;white-space:nowrap}.bk-timer .on{display:none}.bk-live{padding:2px 7px}}
 @media (max-width:940px){.bk-blog{max-height:none;min-height:0}.bk-entries{max-height:70vh}.bk-banner,.bk-head,.bk-grid{padding-left:14px;padding-right:14px}.bk-timer{font-size:11px}.bk-card img{width:96px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* narrow screens: the side column stacks under the feed, so lift the wire to the top and keep the other side panels at the bottom */
