@@ -173,4 +173,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes drop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes eq{0%,100%{height:20%}50%{height:100%}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* narrow screens: the side column stacks under the feed, so lift the wire to the top and keep the other side panels at the bottom */
+@media (max-width:940px){
+  #view-news .col-side{display:contents}
+  #view-news .col-side > .panel{flex:1 1 100%;min-width:0}
+  #view-news .col-side > .wire{order:-1}
+  #view-news .col-main{order:0}
+  #view-news .col-side > .panel:not(.wire){order:1}
+  .wire-text{min-height:96px}
+}
 @media (max-width:640px){.top,.filters,.layout,.ticker-bar{padding-left:14px;padding-right:14px}.clocks{gap:12px}.hero{padding:18px}.gauge{flex-basis:110px;height:110px}.gauge b{font-size:32px}}
