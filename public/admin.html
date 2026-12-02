@@ -125,6 +125,7 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
         <input id="q" placeholder="חיפוש בכותרות…" style="flex:1;min-width:200px">
         <select id="show"><option value="all">הכול</option><option value="visible">מוצגות</option><option value="hidden">מוסתרות</option><option value="edited">נערכו</option></select>
         <select id="cat"><option value="">כל הקטגוריות</option></select>
+        <select id="src" aria-label="מקור"><option value="">כל המקורות</option></select>
       </div>
       <p class="muted small" style="margin:0 0 6px">"נעיצה" מציבה את הידיעה בראש העמוד במקום הדירוג האוטומטי (תווית EDITOR'S PICK). שינוי ציון או קטגוריה חל מיד באתר.</p>
       <div id="stories"></div>
@@ -215,10 +216,20 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
     $('problems').innerHTML = data.problems.map((p) => `<li>${esc(p)}</li>`).join('');
     $('feedInfo').textContent = `${data.items.length} ידיעות בארכיון · משיכה אחרונה ${data.updated ? ago(data.updated) : '—'} · אוטומטית כל ${data.fetchMinutes} דק׳`;
     $('feedStatus').innerHTML = (data.feedsStatus || []).map((f) => `<span class="${f.ok ? 'feed-ok' : 'feed-bad'}" title="${esc(f.error || '')}">● ${esc(f.name)} ${f.ok ? `(${f.count}${f.added ? `, ${f.added} חדשות` : ''})` : '— לא עונה'}</span>`).join('');
+    fillSources();
     renderStories();
   }
+  const feedOf = (i) => i.feed || i.source; // פיד שממנו הגיעה הידיעה (ידיעות ישנות שמרו רק את שם המקור)
+  function fillSources() {
+    const counts = {};
+    for (const i of data.items) counts[feedOf(i)] = (counts[feedOf(i)] || 0) + 1;
+    const cur = $('src').value;
+    $('src').innerHTML = '<option value="">כל המקורות</option>' + Object.entries(counts).sort((a, b) => b[1] - a[1])
+      .map(([k, n]) => `<option value="${esc(k)}">${k === 'DESK' ? 'ידניות' : esc(k)} (${n})</option>`).join('');
+    if (counts[cur]) $('src').value = cur;
+  }
   function renderStories() {
-    const q = $('q').value.trim().toLowerCase(), show = $('show').value, cat = $('cat').value;
+    const q = $('q').value.trim().toLowerCase(), show = $('show').value, cat = $('cat').value, src = $('src').value;
     const list = data.items.filter((i) => {
       const ov = i.ov || {};
       if (q && !(ov.title || i.title).toLowerCase().includes(q)) return false;
@@ -226,6 +237,7 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
       if (show === 'visible' && ov.hidden) return false;
       if (show === 'edited' && !i.ov) return false;
       if (cat && (ov.cat || i.cat) !== cat) return false;
+      if (src && feedOf(i) !== src) return false;
       return true;
     }).slice(0, 150);
     $('stories').innerHTML = list.map((i) => {
@@ -246,7 +258,7 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
         </div></div>`;
     }).join('') || '<p class="muted">אין ידיעות שמתאימות לסינון.</p>';
   }
-  ['q', 'show', 'cat'].forEach((id) => ($(id).oninput = renderStories));
+  ['q', 'show', 'cat', 'src'].forEach((id) => ($(id).oninput = renderStories));
   async function patch(id, body) {
     try {
       const r = await api('items/' + id, { method: 'PATCH', body: JSON.stringify(body) });
