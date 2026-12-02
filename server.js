@@ -122,6 +122,7 @@ if ((readJson(SETTINGS_FILE, {}).feedsVersion || savedFeedsVersion) < 4) {
   for (const f of settings.feeds) if (f.id === 'gn-bizarre' || f.id === 'gn-florida') f.enabled = false;
   settings.feedsVersion = 4;
 }
+settings.breaking = { active: false, headline: '', sub: '', video: null, startedAt: null, entries: [], rev: 0, ...(settings.breaking || {}) };
 saveSettings();
 
 // ---------- ארכיון הידיעות ----------
@@ -261,6 +262,64 @@ async function resolveGoogleLink(url) {
   if (typeof real !== 'string' || !/^https?:\/\//.test(real) || GN_LINK_RE.test(real)) throw new Error('bad decode');
   return real;
 }
+// ---------- מצב מבזק (Breaking News) ----------
+// וידאו: YouTube (סרטון, שידור חי, ערוץ או @handle/live) או Twitch. נשמר רק סוג + מזהה, והאתר בונה את ה-embed בעצמו.
+async function parseVideo(input) {
+  const url = String(input || '').trim();
+  if (!url) return null;
+  let m;
+  if ((m = url.match(/(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|live\/|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/))) return { kind: 'youtube', id: m[1], url };
+  if ((m = url.match(/youtube\.com\/channel\/(UC[\w-]{22})/)) || (m = url.match(/^(UC[\w-]{22})$/))) return { kind: 'youtube-channel', id: m[1], url };
+  if ((m = url.match(/youtube\.com\/(@[\w.-]+)/))) {
+    // @handle: מוצאים את השידור החי הנוכחי (או את מזהה הערוץ) מתוך הדף של יוטיוב
+    const r = await fetch(`https://www.youtube.com/${m[1]}/live`, { headers: { 'User-Agent': BROWSER_UA, 'Accept-Language': 'en-US,en;q=0.9' }, signal: AbortSignal.timeout(10000) });
+    const html = await r.text();
+    const v = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/);
+    if (v) return { kind: 'youtube', id: v[1], url };
+    const c = html.match(/"(?:channelId|externalId)":"(UC[\w-]{22})"/);
+    if (c) return { kind: 'youtube-channel', id: c[1], url };
+    throw new Error('לא מצאתי שידור חי בערוץ הזה. הדביקו קישור ישיר לסרטון או לשידור');
+  }
+  if ((m = url.match(/twitch\.tv\/([A-Za-z0-9_]{3,25})(?:[/?#]|$)/))) return { kind: 'twitch', id: m[1].toLowerCase(), url };
+  throw new Error('הקישור לא מזוהה כ-YouTube או Twitch');
+}
+// תצוגה מקדימה של קישור (כמו בוואטסאפ): og:title / og:description / og:image
+const PRIVATE_HOST = /^(localhost|0\.|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?$)/i;
+async function linkPreview(link) {
+  let u; try { u = new URL(link); } catch { return null; }
+  if (!/^https?:$/.test(u.protocol) || PRIVATE_HOST.test(u.hostname)) return null;
+  const site = u.hostname.replace(/^www\./, '');
+  const tg = link.match(/^https?:\/\/(?:t\.me|telegram\.me)\/(?:s\/)?([A-Za-z0-9_]{4,64})\/(\d+)/);
+  if (tg) return { site: 't.me', telegram: `${tg[1]}/${tg[2]}` };
+  try {
+    const r = await fetch(link, { headers: { 'User-Agent': BROWSER_UA, Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'en-US,en;q=0.9' }, redirect: 'follow', signal: AbortSignal.timeout(8000) });
+    if (!(r.headers.get('content-type') || '').includes('html')) return { site };
+    const html = (await r.text()).slice(0, 400000);
+    const meta = (names) => {
+      for (const n of names) {
+        const t = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${n}["'][^>]*>`, 'i'));
+        const c = t && t[0].match(/content=["']([^"']*)["']/i);
+        if (c && c[1].trim()) return clean(c[1]);
+      }
+      return '';
+    };
+    let image = meta(['og:image:secure_url', 'og:image', 'twitter:image', 'twitter:image:src']);
+    try { if (image) image = new URL(image, r.url).href; } catch { image = ''; }
+    return {
+      site: meta(['og:site_name']) || site,
+      title: (meta(['og:title', 'twitter:title']) || clean(tag(html, 'title'))).slice(0, 200),
+      desc: meta(['og:description', 'twitter:description', 'description']).slice(0, 280),
+      image: /^https:\/\//.test(image) ? image : '',
+    };
+  } catch { return { site }; }
+}
+function publicBreaking(withDrafts = false) {
+  const b = settings.breaking;
+  const entries = b.entries.filter((e) => withDrafts || !e.draft).sort((x, y) => (y.pinned ? 1 : 0) - (x.pinned ? 1 : 0) || y.ts.localeCompare(x.ts)).slice(0, 200);
+  return { active: b.active, headline: b.headline, sub: b.sub, video: b.video ? { kind: b.video.kind, id: b.video.id } : null, startedAt: b.startedAt, rev: b.rev, entries };
+}
+const bumpBreaking = () => { settings.breaking.rev++; saveSettings(); };
+
 let gnStats = { ok: 0, failed: 0, lastError: '' };
 async function resolvePending(items, limit = 40) {
   let n = 0;
@@ -466,6 +525,7 @@ const server = http.createServer(async (req, res) => {
       const pinned = settings.pinned && items.find((i) => i.id === settings.pinned) ? settings.pinned : null;
       return send(res, 200, { updated: news.updated, feeds: news.feeds.map(({ name, ok, count }) => ({ name, ok, count })), pinned, items: items.slice(0, 200) }, { 'Cache-Control': 'public, max-age=30' });
     }
+    if (p === '/api/breaking' && req.method === 'GET') return send(res, 200, publicBreaking());
     if (p === '/api/config' && req.method === 'GET') {
       const today = stats.days[dayIL()] || blankDay();
       return send(res, 200, {
@@ -550,6 +610,52 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { ok: true });
       }
       if (p === '/api/admin/stats' && req.method === 'GET') return send(res, 200, statsSummary());
+      if (p === '/api/admin/breaking' && req.method === 'GET') return send(res, 200, { ...publicBreaking(true), videoUrl: settings.breaking.video ? settings.breaking.video.url : '' });
+      if (p === '/api/admin/breaking' && req.method === 'PUT') {
+        const b = await readBody(req), br = settings.breaking;
+        if ('headline' in b) br.headline = String(b.headline || '').trim().slice(0, 200);
+        if ('sub' in b) br.sub = String(b.sub || '').trim().slice(0, 300);
+        if ('videoUrl' in b) {
+          try { br.video = await parseVideo(b.videoUrl); } catch (e) { return send(res, 400, { error: e.message }); }
+        }
+        if (b.start) {
+          if (!br.headline) return send(res, 400, { error: 'צריך כותרת לפני שמפעילים מבזק' });
+          if (b.clear) br.entries = br.entries.filter((e) => e.draft === true).map((e) => ({ ...e, ts: new Date().toISOString() }));
+          for (const e of br.entries) delete e.draft;
+          br.active = true; br.startedAt = new Date().toISOString();
+        }
+        if (b.end) br.active = false;
+        bumpBreaking();
+        return send(res, 200, { ok: true, breaking: { ...publicBreaking(true), videoUrl: br.video ? br.video.url : '' } });
+      }
+      if (p === '/api/admin/breaking/entries' && req.method === 'POST') {
+        const b = await readBody(req);
+        const text = String(b.text || '').trim().slice(0, 1500);
+        const link = String(b.link || '').trim();
+        if (!text && !link) return send(res, 400, { error: 'צריך טקסט או קישור' });
+        if (link && !/^https?:\/\/\S+$/.test(link)) return send(res, 400, { error: 'הקישור חייב להתחיל ב-https://' });
+        const entry = { id: crypto.randomBytes(5).toString('hex'), ts: new Date().toISOString(), text, alert: !!b.alert };
+        if (!settings.breaking.active) entry.draft = true;
+        if (link) { entry.link = link; entry.preview = await linkPreview(link); }
+        settings.breaking.entries.push(entry);
+        bumpBreaking();
+        return send(res, 200, { ok: true, entry });
+      }
+      const be = p.match(/^\/api\/admin\/breaking\/entries\/([a-f0-9]{10})$/);
+      if (be && req.method === 'DELETE') {
+        settings.breaking.entries = settings.breaking.entries.filter((e) => e.id !== be[1]);
+        bumpBreaking();
+        return send(res, 200, { ok: true });
+      }
+      if (be && req.method === 'PATCH') {
+        const b = await readBody(req), e = settings.breaking.entries.find((x) => x.id === be[1]);
+        if (!e) return send(res, 404, { error: 'not found' });
+        if ('pinned' in b) e.pinned = !!b.pinned;
+        if ('alert' in b) e.alert = !!b.alert;
+        if ('text' in b) e.text = String(b.text || '').trim().slice(0, 1500);
+        bumpBreaking();
+        return send(res, 200, { ok: true, entry: e });
+      }
       if (p === '/api/admin/backup' && req.method === 'GET') {
         return send(res, 200, { exported: new Date().toISOString(), settings, stats, news }, { 'Content-Disposition': `attachment; filename="oddmonitor-backup-${dayIL()}.json"` });
       }

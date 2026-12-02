@@ -62,6 +62,21 @@ td input[type=text],td input:not([type]){width:100%}
 .feed-ok{color:var(--accent)}.feed-bad{color:var(--orange)}
 textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',monospace;font-size:13px}
 .ltr{direction:ltr;text-align:left}
+nav button.bk-tab{color:#ff8b80;border-color:#5a2a24}
+nav button.bk-tab.on{background:#E5202E;border-color:#E5202E;color:#fff}
+.bk-status{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:17px}
+.bk-status.live{background:#2a0d10;border-color:#E5202E}
+.bk-status .dot{width:12px;height:12px;border-radius:50%;background:var(--muted)}
+.bk-status.live .dot{background:#E5202E;animation:blinkdot 1s ease-in-out infinite}
+@keyframes blinkdot{50%{opacity:.3}}
+.btn.red{background:#E5202E;border-color:#E5202E;color:#fff;font-size:16px;padding:10px 18px}
+.bke{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.bke.alert{background:rgba(229,32,46,.08)}
+.bke .time{font:700 13px 'JetBrains Mono',monospace;direction:ltr}
+.bke .txt{direction:ltr;text-align:left;white-space:pre-wrap}
+.bke .pv{grid-column:2;display:flex;gap:10px;align-items:center;direction:ltr;text-align:left;font-size:13px;color:var(--soft)}
+.bke .pv img{width:64px;height:44px;object-fit:cover;border-radius:4px}
+.bke .ctl{display:flex;gap:6px}
 </style>
 </head>
 <body>
@@ -76,6 +91,7 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
 <header>
   <div class="logo">ODD<span>MONITOR</span></div>
   <nav id="tabs">
+    <button data-tab="breaking" class="bk-tab">🔴 מבזק</button>
     <button data-tab="stories" class="on">ידיעות</button>
     <button data-tab="stats">סטטיסטיקה</button>
     <button data-tab="feeds">מקורות</button>
@@ -130,6 +146,31 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
       <p class="muted small" style="margin:0 0 6px">"נעיצה" מציבה את הידיעה בראש העמוד במקום הדירוג האוטומטי (תווית EDITOR'S PICK). שינוי ציון או קטגוריה חל מיד באתר.</p>
       <div id="stories"></div>
     </div>
+  </section>
+
+  <section data-panel="breaking" hidden>
+    <div class="panel bk-status" id="bkStatus"></div>
+    <div class="panel">
+      <h2>פרטי המבזק</h2>
+      <form id="bkForm" style="display:grid;gap:10px">
+        <label>כותרת ראשית (באנגלית) *<input name="headline" class="ltr" style="width:100%;font-size:18px;font-weight:700" placeholder="Massive power outage hits half of Europe"></label>
+        <label>שורת משנה (רשות)<input name="sub" class="ltr" style="width:100%" placeholder="Millions without electricity; cause still unknown"></label>
+        <label>וידאו – קישור YouTube או Twitch<input name="videoUrl" class="ltr" style="width:100%" placeholder="https://www.youtube.com/watch?v=...  ·  https://www.youtube.com/@SkyNews/live  ·  https://twitch.tv/..."></label>
+        <p class="muted small" style="margin:0">סרטון, שידור חי, ערוץ (@שם/live מוצא אוטומטית את השידור החי הנוכחי) או ערוץ Twitch. הנגן מתחיל לבד בלי קול (כך דפדפנים מאפשרים), ויש באתר כפתור "TAP FOR SOUND".</p>
+        <div class="row" id="bkButtons"></div>
+        <span id="bkMsg" class="small"></span>
+      </form>
+    </div>
+    <div class="panel">
+      <h2>עדכון חדש לבלוג החי</h2>
+      <form id="bkEntryForm" style="display:grid;gap:10px">
+        <textarea name="text" class="ltr" style="min-height:90px;font-family:Assistant,sans-serif;font-size:16px" placeholder="What just happened? (English)"></textarea>
+        <input name="link" type="url" class="ltr" placeholder="קישור (רשות) – כתבה, ציוץ, פוסט טלגרם t.me/... – יוצג ככרטיס עם תמונה">
+        <div class="row"><label><input type="checkbox" name="alert"> התראה חשובה (אדום + חלון קופץ אדום)</label><span class="grow"></span><span class="muted small">Ctrl+Enter לפרסום</span><button class="btn main" id="bkPost">פרסם</button></div>
+        <span id="bkEntryMsg" class="small"></span>
+      </form>
+    </div>
+    <div class="panel"><h2>עדכונים <span class="muted small" id="bkEntryCount"></span></h2><div id="bkEntriesAdmin"></div></div>
   </section>
 
   <section data-panel="stats" hidden>
@@ -195,6 +236,7 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
     document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
     document.querySelectorAll('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
     if (b.dataset.tab === 'stats') loadStats();
+    if (b.dataset.tab === 'breaking') loadBreaking();
   };
 
   // ---------- stories ----------
@@ -342,6 +384,77 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
     $('statGames').innerHTML = simple(s.games); $('statRadio').innerHTML = simple(s.radio); $('statTv').innerHTML = simple(s.tv);
     $('dayTable').innerHTML = tbl(s.days.slice().reverse().filter((d) => d.opened || d.clicks || d.games).map((d) => `<tr><td class="mono">${d.day}</td>${K.map(([k]) => `<td class="mono">${d[k] || 0}</td>`).join('')}</tr>`), ['יום', ...K.map((k) => k[1])]);
   }
+
+  // ---------- breaking ----------
+  let bk = null, bkDirty = false;
+  $('bkForm').addEventListener('input', () => { bkDirty = true; });
+  async function loadBreaking() {
+    try { bk = await api('breaking'); renderBreakingAdmin(); } catch (e) { if (e.message !== '401') toast('שגיאה: ' + e.message, true); }
+  }
+  function renderBreakingAdmin() {
+    const f = $('bkForm');
+    if (!bkDirty) { f.headline.value = bk.headline || ''; f.sub.value = bk.sub || ''; f.videoUrl.value = bk.videoUrl || ''; } // לא דורסים טקסט שעוד לא נשמר
+    const live = bk.active;
+    const since = bk.startedAt ? new Date(bk.startedAt).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : '';
+    $('bkStatus').className = 'panel bk-status' + (live ? ' live' : '');
+    $('bkStatus').innerHTML = live
+      ? `<span class="dot"></span><b>מצב מבזק פעיל</b><span class="muted">מאז ${since} · הפיד הרגיל מוסתר מהגולשים</span><span class="grow"></span><a class="btn" href="/" target="_blank" rel="noopener">צפייה באתר ↗</a>`
+      : `<span class="dot"></span><b>מצב מבזק כבוי</b><span class="muted">האתר מציג את הפיד הרגיל. אפשר להכין כותרת, וידאו ועדכונים מראש.</span>`;
+    $('bkButtons').innerHTML = live
+      ? `<button class="btn main" data-bk="save">שמירת שינויים</button><span class="grow"></span><button class="btn danger" data-bk="end">⏹ סיום מבזק</button>`
+      : `<button class="btn" data-bk="save">שמירה בלי להפעיל</button><span class="grow"></span><button class="btn red" data-bk="start">🔴 הפעל מבזק עכשיו</button>`;
+    const drafts = bk.entries.filter((e) => e.draft).length;
+    $('bkEntryCount').textContent = `${bk.entries.length}` + (drafts ? ` · ${drafts} מוכנים מראש (יופיעו כשמפעילים)` : '');
+    $('bkEntriesAdmin').innerHTML = bk.entries.map((e) => `<div class="bke${e.alert ? ' alert' : ''}" data-id="${e.id}">
+        <span class="time">${new Date(e.ts).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}</span>
+        <div class="txt">${e.pinned ? '<span class="badge pin">נעוץ</span> ' : ''}${e.alert ? '<span class="badge hid">ALERT</span> ' : ''}${e.draft ? '<span class="badge">מוכן מראש</span> ' : ''}${esc(e.text)}</div>
+        <div class="ctl"><button class="btn sm" data-e="pin">${e.pinned ? 'בטל נעיצה' : 'נעץ'}</button><button class="btn sm" data-e="alert">${e.alert ? 'רגיל' : 'אדום'}</button><button class="btn sm danger" data-e="del">מחק</button></div>
+        ${e.link ? `<div class="pv">${e.preview && e.preview.image ? `<img src="${esc(e.preview.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<span>${e.preview && e.preview.telegram ? 'פוסט טלגרם · ' : ''}<b>${esc((e.preview && e.preview.title) || '')}</b> <a href="${esc(e.link)}" target="_blank" rel="noopener">${esc((e.preview && e.preview.site) || e.link)} ↗</a></span></div>` : ''}
+      </div>`).join('') || '<p class="muted">אין עדכונים עדיין.</p>';
+  }
+  $('bkButtons').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-bk]'); if (!b) return;
+    e.preventDefault();
+    const f = $('bkForm'), act = b.dataset.bk;
+    const body = { headline: f.headline.value, sub: f.sub.value, videoUrl: f.videoUrl.value };
+    if (act === 'start') {
+      if (!f.headline.value.trim()) { $('bkMsg').className = 'small feed-bad'; $('bkMsg').textContent = 'צריך כותרת ראשית'; return; }
+      const old = bk.entries.filter((x) => !x.draft).length;
+      if (!confirm('להפעיל מצב מבזק? כל הגולשים יראו את המבזק במקום הפיד.' + (old ? `\n\n${old} עדכונים מהמבזק הקודם יימחקו.` : ''))) return;
+      body.start = true; body.clear = true;
+    }
+    if (act === 'end' && !confirm('לסיים את המבזק? האתר יחזור לפיד הרגיל.')) return;
+    if (act === 'end') body.end = true;
+    b.disabled = true; $('bkMsg').textContent = '';
+    try {
+      const r = await api('breaking', { method: 'PUT', body: JSON.stringify(body) });
+      bk = r.breaking; bkDirty = false; renderBreakingAdmin();
+      toast(act === 'start' ? 'המבזק באוויר' : act === 'end' ? 'המבזק הסתיים' : 'נשמר');
+    } catch (err) { if (err.message !== '401') { $('bkMsg').className = 'small feed-bad'; $('bkMsg').textContent = err.message; } }
+    b.disabled = false;
+  });
+  async function postEntry() {
+    const f = $('bkEntryForm'), btn = $('bkPost');
+    if (!f.text.value.trim() && !f.link.value.trim()) return;
+    btn.disabled = true; btn.textContent = f.link.value.trim() ? 'מושך תצוגה מקדימה…' : 'מפרסם…';
+    try {
+      await api('breaking/entries', { method: 'POST', body: JSON.stringify({ text: f.text.value, link: f.link.value.trim(), alert: f.alert.checked }) });
+      f.reset(); $('bkEntryMsg').textContent = ''; toast(bk && bk.active ? 'פורסם' : 'נשמר (יופיע כשתפעילו את המבזק)'); await loadBreaking(); f.text.focus();
+    } catch (err) { if (err.message !== '401') { $('bkEntryMsg').className = 'small feed-bad'; $('bkEntryMsg').textContent = err.message; } }
+    btn.disabled = false; btn.textContent = 'פרסם';
+  }
+  $('bkEntryForm').onsubmit = (e) => { e.preventDefault(); postEntry(); };
+  $('bkEntryForm').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); postEntry(); } });
+  $('bkEntriesAdmin').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-e]'); if (!b) return;
+    const id = b.closest('.bke').dataset.id, en = bk.entries.find((x) => x.id === id);
+    try {
+      if (b.dataset.e === 'del') { if (!confirm('למחוק את העדכון?')) return; await api('breaking/entries/' + id, { method: 'DELETE' }); }
+      if (b.dataset.e === 'pin') await api('breaking/entries/' + id, { method: 'PATCH', body: JSON.stringify({ pinned: !en.pinned }) });
+      if (b.dataset.e === 'alert') await api('breaking/entries/' + id, { method: 'PATCH', body: JSON.stringify({ alert: !en.alert }) });
+      await loadBreaking();
+    } catch (err) { if (err.message !== '401') toast('שגיאה: ' + err.message, true); }
+  });
 
   $('backup').onclick = async () => {
     try {

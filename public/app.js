@@ -229,10 +229,12 @@
   }
 
   function renderTicker() {
+    if (window.ODD_BREAKING) return; // breaking mode owns the ticker
     const t = S.items.slice(0, 10).map((i) => `<a href="${esc(i.link)}" target="_blank" rel="noopener" data-track="${esc(i.id)}">${esc(i.title)}</a>`).join(' &nbsp;◆&nbsp; ');
     $('ticker').innerHTML = t + ' &nbsp;◆&nbsp; ' + t + ' &nbsp;◆&nbsp; ';
   }
 
+  window.ODD_RESTORE_TICKER = () => { const ji = document.querySelector('.justin'); if (ji) { ji.textContent = 'JUST IN'; ji.classList.remove('bk-justin'); } renderTicker(); };
   function renderAllNews() {
     $('storyCount').textContent = S.items.length.toLocaleString('en-US');
     if (S.data?.updated) $('updated').textContent = 'wires checked ' + ago(S.data.updated);
