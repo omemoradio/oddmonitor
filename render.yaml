@@ -11,7 +11,7 @@ services:
         value: /var/data
       - key: ADMIN_TOKEN
         sync: false
-      - key: UMAMI_WEBSITE_ID
+      - key: CF_BEACON_TOKEN
         sync: false
     disk:
       name: oddmonitor-data

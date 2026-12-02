@@ -84,8 +84,8 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
     <button data-tab="fakes">כותרות מזויפות</button>
   </nav>
   <span class="grow"></span>
-  <label class="small muted" title="הביקורים שלך בדפדפן הזה לא ייספרו ב-Umami"><input type="checkbox" id="umamiOff" style="vertical-align:middle"> לא לספור אותי ב-Umami</label>
-  <a class="btn" href="https://cloud.umami.is" target="_blank" rel="noopener">Umami ↗</a>
+  <label class="small muted" title="הביקורים שלך בדפדפן הזה לא ייספרו – לא בספירה הפנימית ולא ב-Cloudflare"><input type="checkbox" id="noTrack" style="vertical-align:middle"> לא לספור אותי</label>
+  <a class="btn" href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener">Cloudflare ↗</a>
   <a class="btn" href="/" target="_blank" rel="noopener">לאתר ↗</a>
   <button class="btn" id="backup">⬇ גיבוי</button>
   <button class="btn" id="logout">יציאה</button>
@@ -116,13 +116,14 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
 
   <section data-panel="stats" hidden>
     <div class="panel"><h2>היום</h2><div class="kpis" id="kpis"></div></div>
-    <div class="panel"><h2>כניסות ב-30 הימים האחרונים</h2><div class="chart" id="chart"></div><div class="row small muted" style="justify-content:space-between;direction:ltr"><span id="chartFrom"></span><span>היום</span></div></div>
+    <div class="panel"><h2>מבקרים ייחודיים ב-30 הימים האחרונים</h2><div class="chart" id="chart"></div><div class="row small muted" style="justify-content:space-between;direction:ltr"><span id="chartFrom"></span><span>היום</span></div></div>
     <div class="grid2">
       <div class="panel"><h2>הידיעות הכי מעניינות</h2><table id="topStories"></table></div>
+      <div class="panel"><h2>מאיפה הגיעו (30 יום)</h2><table id="statRefs"></table><h2 style="margin-top:16px">מכשירים (30 יום)</h2><table id="statDevices"></table></div>
       <div class="panel"><h2>משחקים</h2><table id="statGames"></table><h2 style="margin-top:16px">רדיו</h2><table id="statRadio"></table><h2 style="margin-top:16px">טלוויזיה</h2><table id="statTv"></table></div>
     </div>
     <div class="panel"><h2>לפי יום</h2><table id="dayTable"></table></div>
-    <p class="muted small">הספירה הפנימית סופרת אירועים באתר (כניסה, פתיחת תקציר, יציאה למקור, משחק, רדיו, טלוויזיה). מבקרים ייחודיים, מקורות תנועה, מדינות ומכשירים נמצאים ב-Umami.</p>
+    <p class="muted small">הספירה הפנימית סופרת אירועים באתר (כניסה, פתיחת תקציר, יציאה למקור, משחק, רדיו, טלוויזיה). מבקרים ייחודיים נספרים בלי עוגיות ובלי לשמור כתובות IP (גיבוב יומי שמתחלף כל חצות). מדינות, דפים ומהירות טעינה נמצאים ב-Cloudflare Web Analytics.</p>
   </section>
 
   <section data-panel="feeds" hidden>
@@ -167,8 +168,8 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
   function showLogin(err) { $('app').hidden = true; $('login').hidden = false; $('loginErr').textContent = err || ''; $('token').focus(); }
   $('loginForm').onsubmit = async (e) => { e.preventDefault(); token = $('token').value.trim(); localStorage.setItem('oddmonitor.adminToken', token); start(); };
   $('logout').onclick = () => { localStorage.removeItem('oddmonitor.adminToken'); token = ''; showLogin(); };
-  try { $('umamiOff').checked = localStorage.getItem('umami.disabled') === '1'; } catch {}
-  $('umamiOff').onchange = (e) => { try { e.target.checked ? localStorage.setItem('umami.disabled', '1') : localStorage.removeItem('umami.disabled'); } catch {} };
+  try { $('noTrack').checked = localStorage.getItem('oddmonitor.noTrack') === '1'; } catch {}
+  $('noTrack').onchange = (e) => { try { e.target.checked ? localStorage.setItem('oddmonitor.noTrack', '1') : localStorage.removeItem('oddmonitor.noTrack'); } catch {} toast(e.target.checked ? 'הביקורים שלך מהדפדפן הזה לא ייספרו' : 'הביקורים שלך ייספרו'); };
 
   // ---------- tabs ----------
   $('tabs').onclick = (e) => {
@@ -287,14 +288,17 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
   async function loadStats() {
     const s = await api('stats');
     const t = s.days[s.days.length - 1];
-    const K = [['opened', 'כניסות'], ['expands', 'פתיחות תקציר'], ['clicks', 'יציאות למקור'], ['games', 'כניסות למשחקים'], ['quiz', 'תשובות ב-Odd or Not?'], ['radio', 'הפעלות רדיו'], ['tv', 'צפיות בטלוויזיה']];
+    const K = [['visitors', 'מבקרים ייחודיים'], ['opened', 'כניסות'], ['expands', 'פתיחות תקציר'], ['clicks', 'יציאות למקור'], ['games', 'כניסות למשחקים'], ['quiz', 'תשובות ב-Odd or Not?'], ['radio', 'הפעלות רדיו'], ['tv', 'צפיות בטלוויזיה']];
     $('kpis').innerHTML = K.map(([k, l]) => `<div class="kpi"><b>${(t[k] || 0).toLocaleString('he-IL')}</b><span>${l}</span></div>`).join('');
-    const max = Math.max(1, ...s.days.map((d) => d.opened));
-    $('chart').innerHTML = s.days.map((d) => `<i style="height:${(d.opened / max) * 100}%" title="${d.day}: ${d.opened} כניסות"></i>`).join('');
+    const max = Math.max(1, ...s.days.map((d) => d.visitors || 0));
+    $('chart').innerHTML = s.days.map((d) => `<i style="height:${((d.visitors || 0) / max) * 100}%" title="${d.day}: ${d.visitors || 0} מבקרים, ${d.opened} כניסות"></i>`).join('');
     $('chartFrom').textContent = s.days[0].day;
     const tbl = (rows, head) => `<tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>` + (rows.length ? rows.join('') : `<tr><td colspan="${head.length}" class="muted">עוד אין נתונים</td></tr>`);
     $('topStories').innerHTML = tbl(s.topStories.map((x) => `<tr><td class="ltr"><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a></td><td class="mono">${x.expands}</td><td class="mono">${x.clicks}</td></tr>`), ['ידיעה', 'תקציר', 'למקור']);
     const simple = (list) => tbl(list.map((x) => `<tr><td>${esc(x.name)}</td><td class="mono">${x.n}</td></tr>`), ['שם', 'סה״כ']);
+    const DEV = { mobile: 'נייד', desktop: 'מחשב', tablet: 'טאבלט' };
+    $('statRefs').innerHTML = tbl(s.refs.map((x) => `<tr><td class="ltr">${esc(x.name)}</td><td class="mono">${x.n}</td></tr>`), ['מקור', 'מבקרים']);
+    $('statDevices').innerHTML = tbl(s.devices.map((x) => `<tr><td>${DEV[x.name] || esc(x.name)}</td><td class="mono">${x.n}</td></tr>`), ['מכשיר', 'מבקרים']);
     $('statGames').innerHTML = simple(s.games); $('statRadio').innerHTML = simple(s.radio); $('statTv').innerHTML = simple(s.tv);
     $('dayTable').innerHTML = tbl(s.days.slice().reverse().filter((d) => d.opened || d.clicks || d.games).map((d) => `<tr><td class="mono">${d.day}</td>${K.map(([k]) => `<td class="mono">${d[k] || 0}</td>`).join('')}</tr>`), ['יום', ...K.map((k) => k[1])]);
   }

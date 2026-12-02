@@ -12,7 +12,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
 const FETCH_MINUTES = Math.max(5, Number(process.env.FETCH_MINUTES) || 15);
 const MAX_ITEMS = 400;
-const UMAMI_WEBSITE_ID = (process.env.UMAMI_WEBSITE_ID || '').trim();
+const CF_BEACON_TOKEN = (process.env.CF_BEACON_TOKEN || '').trim();
 const setupProblems = [];
 
 const ADMIN_TOKEN_RAW = (process.env.ADMIN_TOKEN || '').trim();
@@ -22,7 +22,7 @@ else if (!/^[\x21-\x7E]+$/.test(ADMIN_TOKEN_RAW)) {
   setupProblems.push('ADMIN_TOKEN חייב להיות באנגלית בלבד (בלי עברית ובלי רווחים). דף הניהול נעול עד שתתקנו.');
   ADMIN_TOKEN = '';
 }
-if (!UMAMI_WEBSITE_ID) setupProblems.push('לא הוגדר UMAMI_WEBSITE_ID, ולכן התנועה לאתר לא נשלחת ל-Umami. הספירה הפנימית עובדת בכל מקרה.');
+if (CF_BEACON_TOKEN && !/^[a-f0-9]{32}$/i.test(CF_BEACON_TOKEN)) setupProblems.push('CF_BEACON_TOKEN לא נראה תקין (32 תווים של אותיות a-f וספרות). העתיקו רק את הערך של token מתוך הסקריפט של Cloudflare.');
 
 // ---------- קבצי נתונים ----------
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -216,14 +216,51 @@ const flushStats = () => { if (statsDirty) { statsDirty = false; try { writeJson
 setInterval(flushStats, 5000).unref();
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { flushStats(); process.exit(0); });
 const dayIL = (ms = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(ms));
-const blankDay = () => ({ opened: 0, clicks: 0, expands: 0, games: 0, quiz: 0, radio: 0, tv: 0, gamesBy: {} });
+const blankDay = () => ({ opened: 0, visitors: 0, clicks: 0, expands: 0, games: 0, quiz: 0, radio: 0, tv: 0, gamesBy: {}, refs: {}, devices: {} });
+// מבקרים ייחודיים בלי עוגיות ובלי לשמור IP: גיבוב של IP + דפדפן עם מלח שמתחלף כל יום. רק הגיבובים של היום נשמרים בזיכרון.
+let visitorDay = '', visitorSalt = '', visitorSet = new Set();
+function visitorHash(req) {
+  const d = dayIL();
+  if (d !== visitorDay) { visitorDay = d; visitorSalt = crypto.randomBytes(16).toString('hex'); visitorSet = new Set(); }
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  return crypto.createHash('sha256').update(visitorSalt + ip + (req.headers['user-agent'] || '')).digest('hex').slice(0, 16);
+}
+const BOT_RE = /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|curl|wget|python|node-fetch/i;
+function deviceOf(ua) {
+  if (/ipad|tablet|(android(?!.*mobile))/i.test(ua)) return 'tablet';
+  if (/mobi|iphone|android/i.test(ua)) return 'mobile';
+  return 'desktop';
+}
+function refHost(r, req) {
+  try {
+    const h = new URL(String(r)).hostname.replace(/^www\./, '').toLowerCase();
+    const self = String(req.headers.host || '').replace(/:\d+$/, '').replace(/^www\./, '').toLowerCase();
+    if (!h || h === self) return null;
+    if (/(^|\.)google\./.test(h)) return 'google';
+    if (/(^|\.)(facebook|fb)\.com$|^l\.facebook\.com$|^lm\.facebook\.com$/.test(h)) return 'facebook';
+    if (/(^|\.)(t\.co|twitter\.com|x\.com)$/.test(h)) return 'x / twitter';
+    return h.slice(0, 60);
+  } catch { return null; }
+}
 const ID_RE = /^[\w-]{1,40}$/;
-function recordStat(b) {
+function recordStat(b, req) {
   const e = String(b.e || ''), id = String(b.id || '');
+  const ua = String(req.headers['user-agent'] || '');
+  if (BOT_RE.test(ua)) return false;
   if (!['open', 'click', 'expand', 'game', 'quiz', 'radio', 'tv'].includes(e)) return false;
   if (e !== 'open' && e !== 'quiz' && !ID_RE.test(id)) return false;
   const day = stats.days[dayIL()] = { ...blankDay(), ...(stats.days[dayIL()] || {}) };
-  if (e === 'open') day.opened++;
+  if (e === 'open') {
+    day.opened++;
+    const h = visitorHash(req);
+    if (!visitorSet.has(h)) {
+      visitorSet.add(h); day.visitors++;
+      const dev = deviceOf(ua); day.devices[dev] = (day.devices[dev] || 0) + 1;
+      const ref = b.ref ? refHost(b.ref, req) : null;
+      const key = ref || '(ישיר)';
+      if (Object.keys(day.refs).length < 200 || day.refs[key]) day.refs[key] = (day.refs[key] || 0) + 1;
+    }
+  }
   else if (e === 'click' || e === 'expand') {
     if (!news.items.some((i) => i.id === id)) return false;
     const s = stats.stories[id] = stats.stories[id] || { clicks: 0, expands: 0 };
@@ -245,8 +282,9 @@ function statsSummary() {
     .map(([id, v]) => ({ id, title: byId.get(id).title, source: byId.get(id).source, link: byId.get(id).link, ...v }))
     .sort((a, b) => (b.clicks + b.expands) - (a.clicks + a.expands)).slice(0, 15);
   const name = (list, id) => (list.find((x) => x.id === id) || {}).name || id;
+  const sum = (field) => { const o = {}; for (const d of days) for (const [k, v] of Object.entries(d[field] || {})) o[k] = (o[k] || 0) + v; return Object.entries(o).map(([k, n]) => ({ name: k, n })).sort((a, b) => b.n - a.n); };
   return {
-    days, topStories, since: Object.keys(stats.days).sort()[0] || null,
+    days, topStories, refs: sum('refs').slice(0, 20), devices: sum('devices'), since: Object.keys(stats.days).sort()[0] || null,
     games: Object.entries(stats.games).map(([id, n]) => ({ id, name: name(settings.games, id), n })).sort((a, b) => b.n - a.n),
     radio: Object.entries(stats.radio).map(([id, n]) => ({ id, name: name(settings.radios, id), n })).sort((a, b) => b.n - a.n),
     tv: Object.entries(stats.tv).map(([id, n]) => ({ id, name: name(settings.channels, id), n })).sort((a, b) => b.n - a.n),
@@ -273,7 +311,8 @@ function isAdmin(req) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8' };
-const UMAMI_TAG = UMAMI_WEBSITE_ID ? `<script defer src="https://cloud.umami.is/script.js" data-website-id="${UMAMI_WEBSITE_ID}" data-exclude-search="true"></script>` : '';
+// Cloudflare Web Analytics: הטוקן נכנס לתגית meta, וה-app.js טוען את הסקריפט רק אם הגולש לא סימן "לא לספור אותי"
+const CF_TAG = /^[a-f0-9]{32}$/i.test(CF_BEACON_TOKEN) ? `<meta name="cf-beacon" content="${CF_BEACON_TOKEN}">` : '';
 function serveStatic(req, res, pathname) {
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/admin') pathname = '/admin.html';
@@ -282,7 +321,7 @@ function serveStatic(req, res, pathname) {
   fs.readFile(file, (err, buf) => {
     if (err) return send(res, 404, 'Not found');
     const type = MIME[path.extname(file)] || 'application/octet-stream';
-    if (pathname === '/index.html') buf = Buffer.from(buf.toString('utf8').replace('<!--UMAMI-->', UMAMI_TAG));
+    if (pathname === '/index.html') buf = Buffer.from(buf.toString('utf8').replace('<!--ANALYTICS-->', CF_TAG));
     res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
     res.end(buf);
   });
@@ -320,7 +359,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/stats' && req.method === 'POST') {
       const b = await readBody(req, 2000).catch(() => ({}));
-      recordStat(b);
+      recordStat(b, req);
       return send(res, 204, '');
     }
 
@@ -329,7 +368,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/admin/overview' && req.method === 'GET') {
         const ov = settings.items || {};
         return send(res, 200, {
-          problems: setupProblems, updated: news.updated, feedsStatus: news.feeds, fetchMinutes: FETCH_MINUTES, umami: !!UMAMI_WEBSITE_ID,
+          problems: setupProblems, updated: news.updated, feedsStatus: news.feeds, fetchMinutes: FETCH_MINUTES, cloudflare: !!CF_TAG,
           pinned: settings.pinned,
           items: news.items.map((i) => ({ ...i, ov: ov[i.id] || null, clicks: (stats.stories[i.id] || {}).clicks || 0, expands: (stats.stories[i.id] || {}).expands || 0 })),
         });

@@ -43,12 +43,25 @@
   const slugOf = (it) => 'ODD/' + (parseInt(it.id.slice(0, 6), 16) % 9000 + 1000);
   const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
   const todayKey = () => new Date().toISOString().slice(0, 10);
+  let noTrack = false;
+  try { noTrack = localStorage.getItem('oddmonitor.noTrack') === '1'; } catch {}
+  // Cloudflare Web Analytics (cookieless) – loaded only when the server set a token and this browser isn't opted out
+  (() => {
+    const m = document.querySelector('meta[name="cf-beacon"]');
+    if (!m || noTrack) return;
+    const s = document.createElement('script');
+    s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    s.setAttribute('data-cf-beacon', JSON.stringify({ token: m.content }));
+    document.head.appendChild(s);
+  })();
   function track(e, id) {
+    if (noTrack) return;
     try {
-      const body = JSON.stringify(id ? { e, id } : { e });
+      const payload = id ? { e, id } : { e };
+      if (e === 'open' && document.referrer) payload.ref = document.referrer;
+      const body = JSON.stringify(payload);
       if (!(navigator.sendBeacon && navigator.sendBeacon('/api/stats', new Blob([body], { type: 'application/json' }))))
         fetch('/api/stats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
-      if (window.umami && e !== 'open') window.umami.track(e, id ? { id } : undefined);
     } catch {}
   }
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
