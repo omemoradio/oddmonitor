@@ -198,7 +198,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bk-head h1{margin:0;font-size:clamp(24px,3.2vw,40px);line-height:1.08;letter-spacing:-.01em;animation:bkrise .7s ease-out both}
 .bk-head p{margin:6px 0 0;color:var(--soft);font-size:17px;max-width:900px}
 .bk-grid{display:flex;flex-wrap:wrap;gap:20px;padding:12px 24px 0;align-items:flex-start}
-.bk-video{flex:3 1 420px;max-width:min(760px,calc((100vh - 290px) * 16 / 9));min-width:0;position:relative;aspect-ratio:16/9;background:#000;border:1px solid #3a1416;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px rgba(229,32,46,.25),0 0 60px rgba(229,32,46,.12)}
+.bk-video{flex:3 1 420px;max-width:min(1360px,calc((100vh - 290px) * 16 / 9));min-width:0;position:relative;aspect-ratio:16/9;background:#000;border:1px solid #3a1416;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px rgba(229,32,46,.25),0 0 60px rgba(229,32,46,.12)}
 .bk-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .bk-novideo{position:absolute;inset:0;display:grid;place-items:center;font:700 13px var(--mono);letter-spacing:.14em;color:var(--soft);background:repeating-linear-gradient(135deg,#0b0d11 0 18px,#101319 18px 36px)}
 .bk-novideo .bk-dot{background:var(--bk)}
