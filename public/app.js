@@ -250,7 +250,7 @@
       else {
         for (let i = 2; i <= text.length + 1; i += 2) { wire.innerHTML = esc(text.slice(0, i)) + '<span class="cursor"></span>'; await sleep(38); }
       }
-      for (let s = 5; s >= 1; s--) { setStatus(`RECEIVED · FILING IN ${s}s`, 'var(--accent)'); await sleep(1000); }
+      for (let s = 10; s >= 1; s--) { setStatus(`RECEIVED · FILING IN ${s}s`, 'var(--accent)'); await sleep(1000); }
       S.feed = [it, ...S.feed.filter((f) => f.id !== it.id)].slice(0, 8);
       S.landedId = it.id;
       wire.innerHTML = '<span class="cursor"></span>';

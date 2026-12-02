@@ -93,7 +93,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* wire */
 .wire{background:#0A0D0A;border-color:#2E3A1A}
-.wire .row-head{margin-bottom:12px}
+.wire .label{margin-bottom:6px}
+.wire-status{margin-bottom:12px;min-height:18px}
 .wire-text{font-size:13px;line-height:1.55;color:var(--accent);white-space:pre-wrap;min-height:126px}
 .wire-text.idle{color:#5F6B4A}
 .cursor{display:inline-block;width:8px;height:15px;background:var(--accent);vertical-align:-2px;margin-left:2px;animation:blink 1s step-end infinite}
