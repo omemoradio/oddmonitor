@@ -107,10 +107,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bars i{flex:1;background:#2A3340;border-radius:2px;transition:height .6s}
 .bars i:last-child{background:var(--accent)}
 .spots{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:14px}
-.spots li{display:flex;gap:10px}
-.spots li span:first-child{font-family:var(--mono);color:var(--accent);width:20px}
-.spots li span:nth-child(2){flex:1}
-.spots li span:last-child{font-family:var(--mono);color:var(--muted)}
+.spots li{display:flex;gap:10px;align-items:center}
+.spots .rank{font-family:var(--mono);color:var(--accent);width:20px}
+.spots .flag{width:22px;height:16px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.12);flex:none}
+.spots .flag-none{display:inline-grid;place-items:center;font-size:13px;color:var(--muted);box-shadow:none}
+.spots .name{flex:1}
+.spots .num{font-family:var(--mono);color:var(--muted)}
 
 /* lists (games / radio) */
 .list{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}

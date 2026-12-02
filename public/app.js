@@ -208,11 +208,21 @@
     $('bars').innerHTML = recent.map((i) => `<i style="height:${Math.round(Math.max(8, (i.score - 5) * 20))}%" title="${esc(i.title)}"></i>`).join('');
   }
 
+  // Flags from flagcdn.com (images, because emoji flags don't render on Windows). US states get their own state flag.
+  const US_STATES = { Alabama: 'al', Alaska: 'ak', Arizona: 'az', Arkansas: 'ar', California: 'ca', Colorado: 'co', Connecticut: 'ct', Delaware: 'de', Florida: 'fl', Georgia: 'ga', Hawaii: 'hi', Idaho: 'id', Illinois: 'il', Indiana: 'in', Iowa: 'ia', Kansas: 'ks', Kentucky: 'ky', Louisiana: 'la', Maine: 'me', Maryland: 'md', Massachusetts: 'ma', Michigan: 'mi', Minnesota: 'mn', Mississippi: 'ms', Missouri: 'mo', Montana: 'mt', Nebraska: 'ne', Nevada: 'nv', 'New Hampshire': 'nh', 'New Jersey': 'nj', 'New Mexico': 'nm', 'New York': 'ny', 'North Carolina': 'nc', 'North Dakota': 'nd', Ohio: 'oh', Oklahoma: 'ok', Oregon: 'or', Pennsylvania: 'pa', 'Rhode Island': 'ri', 'South Carolina': 'sc', 'South Dakota': 'sd', Tennessee: 'tn', Texas: 'tx', Utah: 'ut', Vermont: 'vt', Virginia: 'va', Washington: 'wa', 'West Virginia': 'wv', Wisconsin: 'wi', Wyoming: 'wy' };
+  const COUNTRIES = { Ontario: 'ca', Quebec: 'ca', 'British Columbia': 'ca', Alberta: 'ca', Canada: 'ca', England: 'gb-eng', Scotland: 'gb-sct', Wales: 'gb-wls', Britain: 'gb', London: 'gb', Ireland: 'ie', France: 'fr', Germany: 'de', Italy: 'it', Spain: 'es', Portugal: 'pt', Netherlands: 'nl', Belgium: 'be', Sweden: 'se', Norway: 'no', Denmark: 'dk', Finland: 'fi', Poland: 'pl', Russia: 'ru', Ukraine: 'ua', Turkey: 'tr', Greece: 'gr', Japan: 'jp', China: 'cn', India: 'in', Thailand: 'th', Vietnam: 'vn', Indonesia: 'id', Philippines: 'ph', Australia: 'au', Queensland: 'au', 'New Zealand': 'nz', Brazil: 'br', Mexico: 'mx', Argentina: 'ar', Chile: 'cl', Peru: 'pe', Colombia: 'co', 'South Africa': 'za', Kenya: 'ke', Nigeria: 'ng', Egypt: 'eg', UAE: 'ae', Israel: 'il', Iceland: 'is', Switzerland: 'ch', Austria: 'at' };
+  const flagCode = (place) => (US_STATES[place] ? 'us-' + US_STATES[place] : COUNTRIES[place] || '');
+  const flagHTML = (place) => {
+    const c = flagCode(place);
+    if (!c) return `<span class="flag flag-none" aria-hidden="true">${place === 'Mars' ? '🪐' : '◌'}</span>`;
+    return `<img class="flag" src="https://flagcdn.com/w40/${c}.png" srcset="https://flagcdn.com/w80/${c}.png 2x" width="22" height="16" alt="" aria-hidden="true" loading="lazy" onerror="this.style.visibility='hidden'">`;
+  };
+
   function renderSpots() {
     const counts = {};
     (S.items.filter(inRange).length ? S.items.filter(inRange) : S.items).forEach((i) => { if (i.place) counts[i.place] = (counts[i.place] || 0) + 1; });
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    $('spots').innerHTML = top.length ? top.map(([p, n], i) => `<li><span>0${i + 1}</span><span>${esc(p)}</span><span>${n}</span></li>`).join('') : '<li class="muted">Waiting for stories…</li>';
+    $('spots').innerHTML = top.length ? top.map(([p, n], i) => `<li><span class="rank">0${i + 1}</span>${flagHTML(p)}<span class="name">${esc(p)}</span><span class="num">${n}</span></li>`).join('') : '<li class="muted">Waiting for stories…</li>';
   }
 
   function renderTicker() {
