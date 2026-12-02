@@ -224,6 +224,56 @@ function sameStory(a, b) {
   return (n >= 3 && r >= 0.5) || (n >= 4 && r >= 0.4);
 }
 
+// ---------- Google News: מהקישור המוצפן של גוגל לכתובת האמיתית של הכתבה ----------
+// הקישורים בפיד של גוגל הם הפניה דרך news.google.com, שנחסמת לעיתים קרובות לגולשים ("Sorry..." / 401).
+// לכן השרת פותר כל קישור פעם אחת, וידיעה שלא נפתרה לא מוצגת באתר.
+const GN_LINK_RE = /^https?:\/\/news\.google\.com\/(?:rss\/)?articles\/([A-Za-z0-9_-]+)/;
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function resolveGoogleLink(url) {
+  const m = url.match(GN_LINK_RE);
+  if (!m) return url;
+  const id = m[1];
+  let sig = '', ts = '';
+  for (const page of [`https://news.google.com/articles/${id}?hl=en-US&gl=US&ceid=US:en`, `https://news.google.com/rss/articles/${id}?hl=en-US&gl=US&ceid=US:en`]) {
+    const r = await fetch(page, { headers: { 'User-Agent': BROWSER_UA, 'Accept-Language': 'en-US,en;q=0.9' }, signal: AbortSignal.timeout(15000) });
+    const html = await r.text();
+    const a = html.match(/data-n-a-sg="([^"]+)"/), b = html.match(/data-n-a-ts="([^"]+)"/);
+    if (a && b) { sig = a[1]; ts = b[1]; break; }
+  }
+  if (!sig) throw new Error('no signature');
+  const req = ['Fbv4je', `["garturlreq",[["X","X",["X","X"],null,null,1,1,"US:en",null,1,null,null,null,null,null,0,1],"X","X",1,[1,1,1],1,1,null,0,0,null,0],"${id}",${ts},"${sig}"]`];
+  const r = await fetch('https://news.google.com/_/DotsSplashUi/data/batchexecute', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'User-Agent': BROWSER_UA },
+    body: 'f.req=' + encodeURIComponent(JSON.stringify([[req]])),
+    signal: AbortSignal.timeout(15000),
+  });
+  const text = await r.text();
+  let real = '';
+  try {
+    const chunk = (text.split('\n\n')[1] || '').split('\n')[0];
+    real = JSON.parse(JSON.parse(chunk)[0][2])[1];
+  } catch {
+    const mm = text.match(/garturlres\\",\\"(https?:[^"\\]+)/);
+    if (mm) real = mm[1];
+  }
+  if (typeof real !== 'string' || !/^https?:\/\//.test(real) || GN_LINK_RE.test(real)) throw new Error('bad decode');
+  return real;
+}
+let gnStats = { ok: 0, failed: 0, lastError: '' };
+async function resolvePending(items, limit = 40) {
+  let n = 0;
+  for (const it of items) {
+    if (n >= limit) break;
+    if (!GN_LINK_RE.test(it.link)) continue;
+    n++;
+    try { it.link = await resolveGoogleLink(it.link); gnStats.ok++; }
+    catch (e) { gnStats.failed++; gnStats.lastError = String(e.message || e).slice(0, 120); }
+    await sleep(400);
+  }
+}
+
 let fetching = null;
 async function fetchAll() {
   if (fetching) return fetching;
@@ -242,6 +292,7 @@ async function fetchAll() {
         feeds.push({ id: f.id, name: f.name, ok: false, count: 0, error: String(e.message || e).slice(0, 120) });
       }
     }
+    await resolvePending([...byId.values()].sort((a, b) => b.published.localeCompare(a.published)));
     // אותו סיפור מכמה אתרים: משווים את המילים המשמעותיות בכותרת, ומשאירים רק את הגרסה הראשונה שנשמרה
     const kept = [];
     for (const it of [...byId.values()].sort((a, b) => a.published.localeCompare(b.published))) {
@@ -263,7 +314,7 @@ async function fetchAll() {
 function publicItems() {
   const ov = settings.items || {};
   const off = new Set(settings.feeds.filter((f) => !f.enabled).map((f) => f.name));
-  return news.items.filter((i) => !(ov[i.id] && ov[i.id].hidden) && !(i.feed && off.has(i.feed))).map((i) => {
+  return news.items.filter((i) => !(ov[i.id] && ov[i.id].hidden) && !(i.feed && off.has(i.feed)) && !GN_LINK_RE.test(i.link)).map((i) => {
     const o = ov[i.id];
     return o ? { ...i, ...(o.title ? { title: o.title } : {}), ...(o.cat ? { cat: o.cat } : {}), ...(o.score != null ? { score: o.score } : {}) } : i;
   });
@@ -406,7 +457,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
-    if (p === '/healthz') return send(res, 200, { ok: true, stories: news.items.length, updated: news.updated, problems: setupProblems });
+    if (p === '/healthz') return send(res, 200, { ok: true, stories: news.items.length, updated: news.updated, problems: setupProblems, googleLinks: gnStats });
 
     if (p === '/api/news' && req.method === 'GET') {
       const items = publicItems();
