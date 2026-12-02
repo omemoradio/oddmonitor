@@ -14,7 +14,7 @@
   const CITIES = [
     ['ny', 'NEW YORK', 'America/New_York'], ['la', 'LOS ANGELES', 'America/Los_Angeles'], ['sp', 'SÃO PAULO', 'America/Sao_Paulo'],
     ['lon', 'LONDON', 'Europe/London'], ['par', 'PARIS', 'Europe/Paris'], ['ber', 'BERLIN', 'Europe/Berlin'],
-    ['dxb', 'DUBAI', 'Asia/Dubai'], ['mum', 'MUMBAI', 'Asia/Kolkata'], ['hk', 'HONG KONG', 'Asia/Hong_Kong'],
+    ['tlv', 'TEL AVIV', 'Asia/Jerusalem'], ['dxb', 'DUBAI', 'Asia/Dubai'], ['mum', 'MUMBAI', 'Asia/Kolkata'], ['hk', 'HONG KONG', 'Asia/Hong_Kong'],
     ['tyo', 'TOKYO', 'Asia/Tokyo'], ['syd', 'SYDNEY', 'Australia/Sydney'], ['utc', 'UTC', 'UTC'],
   ];
   const RANGES = { '24H': 1, '3D': 3, '7D': 7 };
