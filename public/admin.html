@@ -103,7 +103,9 @@ nav button.bk-tab.on{background:#E5202E;border-color:#E5202E;color:#fff}
   <label class="small muted" title="הביקורים שלך בדפדפן הזה לא ייספרו – לא בספירה הפנימית ולא ב-Cloudflare"><input type="checkbox" id="noTrack" style="vertical-align:middle"> לא לספור אותי</label>
   <a class="btn" href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener">Cloudflare ↗</a>
   <a class="btn" href="/" target="_blank" rel="noopener">לאתר ↗</a>
-  <button class="btn" id="backup">⬇ גיבוי</button>
+  <button class="btn" id="backup" title="הורדת קובץ אחד עם ההגדרות, הסטטיסטיקה, המבזק וארכיון הידיעות">⬇ גיבוי</button>
+  <button class="btn" id="restore" title="טעינת קובץ גיבוי לשרת">⬆ שחזור</button>
+  <input type="file" id="restoreFile" accept=".json,application/json" hidden>
   <button class="btn" id="logout">יציאה</button>
 </header>
 <main>
@@ -455,6 +457,24 @@ nav button.bk-tab.on{background:#E5202E;border-color:#E5202E;color:#fff}
       await loadBreaking();
     } catch (err) { if (err.message !== '401') toast('שגיאה: ' + err.message, true); }
   });
+
+  // שחזור: בוחרים קובץ שהורד בכפתור "⬇ גיבוי"
+  $('restore').onclick = () => $('restoreFile').click();
+  $('restoreFile').onchange = async (e) => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    let data;
+    try { data = JSON.parse(await file.text()); } catch { alert('הקובץ לא נקרא. ודאו שזה קובץ הגיבוי (‎.json) שהורד מדף הניהול.'); return; }
+    if (!data || !data.settings || !data.news || !Array.isArray(data.news.items)) { alert('זה לא נראה כמו קובץ גיבוי של OddMonitor.'); return; }
+    const when = data.exported ? new Date(data.exported).toLocaleString('he-IL') : 'לא ידוע';
+    const days = data.stats && data.stats.days ? Object.keys(data.stats.days).length : 0;
+    if (!confirm(`לשחזר מהגיבוי?\n\nנוצר: ${when}\nידיעות בגיבוי: ${data.news.items.length}\nמקורות: ${(data.settings.feeds || []).length}\nימי סטטיסטיקה: ${days}\n\nכל ההגדרות, הידיעות, הסטטיסטיקה והמבזק בשרת יוחלפו במה שבגיבוי.\nעותק של המצב הנוכחי נשמר בשרת לפני ההחלפה.`)) return;
+    try {
+      const r = await api('restore', { method: 'POST', body: JSON.stringify(data) });
+      alert(`השחזור הצליח ✓\n${r.stories} ידיעות, ${r.feeds} מקורות, ${r.statDays} ימי סטטיסטיקה.\n\nעותק של המצב הקודם נשמר בשרת: ${r.safetyCopy}`);
+      location.reload();
+    } catch (err) { if (err.message !== '401') alert('השחזור נכשל: ' + err.message); }
+  };
 
   $('backup').onclick = async () => {
     try {

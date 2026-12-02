@@ -656,6 +656,26 @@ const server = http.createServer(async (req, res) => {
         bumpBreaking();
         return send(res, 200, { ok: true, entry: e });
       }
+      if (p === '/api/admin/restore' && req.method === 'POST') {
+        // שחזור מקובץ גיבוי שהורד בכפתור "⬇ גיבוי". לפני ההחלפה נשמר עותק של המצב הנוכחי בתיקיית הנתונים.
+        const b = await readBody(req, 25e6).catch(() => null);
+        if (!b || typeof b.settings !== 'object' || !Array.isArray(b.settings.feeds) || !b.news || !Array.isArray(b.news.items)) {
+          return send(res, 400, { error: 'זה לא נראה כמו קובץ גיבוי של OddMonitor (חסרים הגדרות או ידיעות)' });
+        }
+        const items = b.news.items.filter((i) => i && typeof i.id === 'string' && typeof i.title === 'string' && /^https?:\/\//.test(i.link || '') && typeof i.published === 'string');
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        flushStats();
+        writeJson(path.join(DATA_DIR, `before-restore-${stamp}.json`), { exported: new Date().toISOString(), settings, stats, news });
+        const rev = (settings.breaking && settings.breaking.rev) || 0;
+        settings = { ...DEFAULT_SETTINGS, ...b.settings };
+        settings.breaking = { active: false, headline: '', sub: '', video: null, startedAt: null, entries: [], ...(b.settings.breaking || {}), rev: rev + 1 };
+        news = { updated: b.news.updated || null, feeds: Array.isArray(b.news.feeds) ? b.news.feeds : [], items };
+        for (const k of Object.keys(stats)) delete stats[k];
+        Object.assign(stats, b.stats && typeof b.stats === 'object' ? b.stats : {});
+        for (const k of ['days', 'stories', 'games', 'radio', 'tv']) if (!stats[k] || typeof stats[k] !== 'object') stats[k] = {};
+        saveSettings(); saveNews(); writeJson(STATS_FILE, stats);
+        return send(res, 200, { ok: true, stories: items.length, feeds: settings.feeds.length, statDays: Object.keys(stats.days).length, safetyCopy: `before-restore-${stamp}.json` });
+      }
       if (p === '/api/admin/backup' && req.method === 'GET') {
         return send(res, 200, { exported: new Date().toISOString(), settings, stats, news }, { 'Content-Disposition': `attachment; filename="oddmonitor-backup-${dayIL()}.json"` });
       }
