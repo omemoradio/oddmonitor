@@ -86,7 +86,7 @@
       const first = !S.data;
       S.data = d; S.items = items; S.pinned = d.pinned || null;
       if (first) {
-        S.feed = items.slice(5, 13);
+        S.feed = items.slice(5, 15);
         S.queue = items.slice(0, 5).reverse();
         items.forEach((i) => S.seen.add(i.id));
       } else {
@@ -261,7 +261,7 @@
         for (let i = 2; i <= text.length + 1; i += 2) { wire.innerHTML = esc(text.slice(0, i)) + '<span class="cursor"></span>'; await sleep(38); }
       }
       for (let s = 10; s >= 1; s--) { setStatus(`RECEIVED · FILING IN ${s}s`, 'var(--accent)'); await sleep(1000); }
-      S.feed = [it, ...S.feed.filter((f) => f.id !== it.id)].slice(0, 8);
+      S.feed = [it, ...S.feed.filter((f) => f.id !== it.id)].slice(0, 10);
       S.landedId = it.id;
       wire.innerHTML = '<span class="cursor"></span>';
       renderFeed(); renderIndex(); renderHero();
