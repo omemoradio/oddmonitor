@@ -148,7 +148,15 @@ function parseFeed(xml, feed) {
     let link = clean(tag(b, 'link'));
     if (!link) { const m = b.match(/<link[^>]*href="([^"]+)"/i); link = m ? decode(m[1]) : ''; }
     if (!title || !/^https?:\/\//.test(link)) continue;
-    const summary = clean(tag(b, 'description') || tag(b, 'summary') || tag(b, 'content'), 240);
+    const rawBody = tag(b, 'description') || tag(b, 'summary') || tag(b, 'content');
+    let summary = clean(rawBody, 240);
+    // רדיט: הקישור בפיד מוביל לדיון. לוקחים במקומו את הכתבה המקורית (הקישור "[link]"), ומוותרים על "submitted by"
+    if (/(^|\.)reddit\.com\//.test(link.replace(/^https?:\/\//, ''))) {
+      const m = decode(decode(rawBody)).match(/<a href="([^"]+)">\s*\[link\]\s*<\/a>/i);
+      if (m && !/(^|\.)(reddit\.com|redd\.it)\//.test(m[1].replace(/^https?:\/\//, ''))) link = m[1];
+      else if (/(^|\.)(reddit\.com|redd\.it)\//.test(link.replace(/^https?:\/\//, '')) && m) continue; // פוסט טקסט/תמונה בלי כתבה
+      summary = '';
+    }
     const d = new Date(clean(tag(b, 'pubDate') || tag(b, 'published') || tag(b, 'updated') || tag(b, 'dc:date')));
     const key = link.split('?')[0];
     const text = `${title} ${summary}`;
@@ -170,7 +178,7 @@ async function fetchAll() {
     const feeds = [];
     for (const f of settings.feeds.filter((x) => x.enabled)) {
       try {
-        const r = await fetch(f.url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OddMonitorBot/1.0)', Accept: 'application/rss+xml, application/xml, text/xml' }, signal: AbortSignal.timeout(20000) });
+        const r = await fetch(f.url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OddMonitorBot/1.0; +https://oddmonitor-b5yw.onrender.com)', Accept: 'application/rss+xml, application/xml, text/xml' }, signal: AbortSignal.timeout(20000) });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const got = parseFeed(await r.text(), f);
         let added = 0;
