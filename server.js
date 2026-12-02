@@ -297,12 +297,14 @@ async function fetchAll() {
     const kept = [];
     for (const it of [...byId.values()].sort((a, b) => a.published.localeCompare(b.published))) {
       const w = titleWords(it.title), t = new Date(it.published).getTime();
-      const dup = kept.some((k) => Math.abs(k.t - t) < 4 * 86400000 && sameStory(k.w, w));
+      const dup = !it.manual && kept.some((k) => Math.abs(k.t - t) < 4 * 86400000 && sameStory(k.w, w));
       if (!dup) kept.push({ it, w, t });
     }
     const items = kept.map((k) => k.it).sort((a, b) => b.published.localeCompare(a.published));
     const anyOk = feeds.some((f) => f.ok);
-    news = { updated: anyOk ? new Date().toISOString() : news.updated, feeds, items: items.slice(0, MAX_ITEMS) };
+    // ידיעות שהוספו ידנית נשמרות גם אם הן ישנות מהגבול
+    const manual = items.filter((i) => i.manual), auto = items.filter((i) => !i.manual).slice(0, Math.max(0, MAX_ITEMS - manual.length));
+    news = { updated: anyOk ? new Date().toISOString() : news.updated, feeds, items: [...manual, ...auto].sort((a, b) => b.published.localeCompare(a.published)) };
     saveNews();
     console.log(`📰 ${feeds.map((f) => `${f.name}:${f.ok ? f.count : 'X'}`).join(' ')} → ${news.items.length} stories`);
     return news;
@@ -504,6 +506,30 @@ const server = http.createServer(async (req, res) => {
         if ('pinned' in b) settings.pinned = b.pinned ? id : settings.pinned === id ? null : settings.pinned;
         saveSettings();
         return send(res, 200, { ok: true, ov: settings.items[id] || null, pinned: settings.pinned });
+      }
+      if (p === '/api/admin/items' && req.method === 'POST') {
+        const b = await readBody(req);
+        const title = String(b.title || '').trim().slice(0, 300);
+        const link = String(b.link || '').trim();
+        if (!title) return send(res, 400, { error: 'חסרה כותרת' });
+        if (!/^https?:\/\/[^\s]+$/.test(link)) return send(res, 400, { error: 'הקישור חייב להתחיל ב-https://' });
+        const id = crypto.createHash('sha1').update(link.split('?')[0]).digest('hex').slice(0, 12);
+        if (news.items.some((i) => i.id === id)) return send(res, 409, { error: 'ידיעה עם הקישור הזה כבר קיימת בארכיון' });
+        const summary = String(b.summary || '').trim().slice(0, 400);
+        const text = `${title} ${summary}`;
+        const cat = ['animals', 'records', 'lottery', 'finds', 'good', 'odd'].includes(b.cat) ? b.cat : classify(text);
+        const sc = b.score === '' || b.score == null ? score(text, link) : Math.max(0, Math.min(10, Math.round(Number(b.score) * 10) / 10));
+        let site = ''; try { site = new URL(link).hostname.replace(/^www\./, ''); } catch {}
+        const item = {
+          id, title, summary, link, manual: true, feed: 'DESK',
+          source: String(b.source || '').trim().toUpperCase().slice(0, 30) || site.split('.')[0].toUpperCase() || 'ODDMONITOR',
+          site, published: new Date().toISOString(), cat, score: sc,
+          place: String(b.place || '').trim().slice(0, 40) || findPlace(text),
+        };
+        news.items.unshift(item);
+        if (b.pin) settings.pinned = id;
+        saveNews(); saveSettings();
+        return send(res, 200, { ok: true, item });
       }
       if (p === '/api/admin/refresh' && req.method === 'POST') {
         await fetchAll();

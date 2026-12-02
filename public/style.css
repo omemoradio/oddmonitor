@@ -43,7 +43,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 .chip.on{background:#1A202A;border-color:var(--line2)}
 .range{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:6px 10px;font:12px var(--mono)}
 .range.on{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
-.wires{display:flex;gap:12px;color:var(--muted);font-size:11px;flex-wrap:wrap}
+.wires{position:relative;color:var(--muted);font-size:11px}
+.wires summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:7px 10px;white-space:nowrap}
+.wires summary::-webkit-details-marker{display:none}
+.wires summary:hover,.wires[open] summary{border-color:var(--line2);color:var(--text)}
+.wires[open] .chev{transform:rotate(180deg)}
+.wires .chev{display:inline-block;transition:transform .2s}
+.wires-list{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:240px;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:8px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.wires-list div{display:flex;align-items:center;gap:2px;padding:5px 0;color:var(--text);border-bottom:1px solid var(--line)}
+.wires-list div:last-child{border-bottom:0}
+.wires-list .muted{margin-left:auto;padding-left:14px}
 
 /* layout */
 .layout{display:flex;flex-wrap:wrap;gap:20px;padding:20px 24px;flex:1;align-items:flex-start}

@@ -129,9 +129,12 @@
     $('chips').innerHTML = chip('all', 'ALL', '#E6E8EB', '#3A4352') +
       Object.entries(CATS).filter(([k]) => counts[k]).map(([k, c]) => chip(k, c.label, c.color, c.border)).join('');
     $('ranges').innerHTML = Object.keys(RANGES).map((r) => `<button class="range${S.range === r ? ' on' : ''}" data-range="${r}">${r}</button>`).join('');
-    $('wires').innerHTML = 'WIRES: ' + (S.data?.feeds || []).map((f) =>
-      `<span title="${f.ok ? f.count + ' items' : 'not responding'}"><span class="dot${f.ok ? ' pulse' : ''}" style="background:${f.ok ? 'var(--accent)' : 'var(--orange)'}"></span>${esc(f.name)}</span>`).join(' ');
+    const feeds = S.data?.feeds || [], up = feeds.filter((f) => f.ok).length;
+    $('wiresSum').innerHTML = `<span class="dot${up ? ' pulse' : ''}" style="background:${up === feeds.length ? 'var(--accent)' : up ? '#FFD45C' : 'var(--orange)'}"></span>WIRES ${up}/${feeds.length} ONLINE <span class="chev" aria-hidden="true">▾</span>`;
+    $('wires').innerHTML = feeds.map((f) =>
+      `<div><span class="dot" style="background:${f.ok ? 'var(--accent)' : 'var(--orange)'}"></span>${esc(f.name)}<span class="muted">${f.ok ? f.count + ' stories' : 'not responding'}</span></div>`).join('');
   }
+  document.addEventListener('click', (e) => { const box = $('wiresBox'); if (box.open && !box.contains(e.target)) box.open = false; });
   $('chips').addEventListener('click', (e) => { const b = e.target.closest('[data-filter]'); if (!b) return; S.filter = b.dataset.filter; renderChips(); renderFeed(); });
   $('ranges').addEventListener('click', (e) => { const b = e.target.closest('[data-range]'); if (!b) return; S.range = b.dataset.range; renderChips(); renderHero(); renderIndex(); renderSpots(); });
 

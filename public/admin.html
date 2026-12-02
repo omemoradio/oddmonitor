@@ -103,6 +103,23 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
       </div>
       <div class="row small" id="feedStatus" style="margin-top:8px"></div>
     </div>
+    <details class="panel" id="addBox">
+      <summary style="cursor:pointer;font-weight:700;font-size:16px">+ הוספת ידיעה ידנית</summary>
+      <form id="addForm" style="margin-top:12px;display:grid;gap:10px">
+        <label>כותרת (באנגלית) *<input name="title" required class="ltr" style="width:100%" placeholder="Goat elected honorary mayor of small Vermont town"></label>
+        <label>קישור לכתבה *<input name="link" required type="url" class="ltr" style="width:100%" placeholder="https://..."></label>
+        <label>תקציר (רשות)<textarea name="summary" class="ltr" style="min-height:70px;font-family:Assistant,sans-serif;font-size:14px" placeholder="One or two sentences that open under the headline"></textarea></label>
+        <div class="row">
+          <label>מקור <input name="source" class="ltr" style="width:140px" placeholder="BBC"></label>
+          <label>מיקום <input name="place" class="ltr" style="width:140px" placeholder="Vermont"></label>
+          <label>קטגוריה <select name="cat"><option value="">אוטומטי</option></select></label>
+          <label>ציון <input name="score" type="number" step="0.1" min="0" max="10" style="width:80px" placeholder="אוטו׳"></label>
+          <label><input type="checkbox" name="pin"> לנעוץ בראש העמוד</label>
+        </div>
+        <p class="muted small" style="margin:0">הידיעה נכנסת מיד לאתר ולטלפרינטר, עם התאריך והשעה של עכשיו. מקור ריק = לפי שם האתר בקישור. מיקום וקטגוריה ריקים = זיהוי אוטומטי מהכותרת.</p>
+        <div class="row"><button class="btn main">הוספה</button><span id="addMsg" class="small"></span></div>
+      </form>
+    </details>
     <div class="panel">
       <div class="row" style="margin-bottom:8px">
         <input id="q" placeholder="חיפוש בכותרות…" style="flex:1;min-width:200px">
@@ -181,6 +198,17 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
 
   // ---------- stories ----------
   $('cat').innerHTML += Object.entries(CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('addForm').cat.innerHTML += Object.entries(CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('addForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, msg = $('addMsg');
+    const body = { title: f.title.value, link: f.link.value, summary: f.summary.value, source: f.source.value, place: f.place.value, cat: f.cat.value, score: f.score.value, pin: f.pin.checked };
+    try {
+      const r = await api('items', { method: 'POST', body: JSON.stringify(body) });
+      msg.className = 'small feed-ok'; msg.textContent = `נוספה: ${r.item.title}`;
+      f.reset(); toast('הידיעה נוספה'); await loadOverview();
+    } catch (err) { if (err.message !== '401') { msg.className = 'small feed-bad'; msg.textContent = err.message; } }
+  };
   async function loadOverview() {
     data = await api('overview');
     $('problems').hidden = !data.problems.length;
@@ -206,7 +234,7 @@ textarea{width:100%;min-height:320px;direction:ltr;font-family:'JetBrains Mono',
         <div>
           <div class="t"><input value="${esc(ov.title || i.title)}" data-f="title" aria-label="כותרת" title="עריכת כותרת – Enter לשמירה"></div>
           <div class="meta">${pinned ? '<span class="badge pin">נעוצה</span>' : ''}${ov.hidden ? '<span class="badge hid">מוסתרת</span>' : ''}
-            <span class="mono">${esc(i.source)}</span><span>${ago(i.published)}</span>${i.place ? `<span>${esc(i.place)}</span>` : ''}
+            ${i.manual ? '<span class="badge">ידנית</span>' : ''}<span class="mono">${esc(i.source)}</span><span>${ago(i.published)}</span>${i.place ? `<span>${esc(i.place)}</span>` : ''}
             <span>👁 ${i.expands} תקצירים · ↗ ${i.clicks} למקור</span><a href="${esc(i.link)}" target="_blank" rel="noopener">מקור ↗</a>
             ${ov.title ? `<span class="muted ltr" title="הכותרת המקורית">מקור: ${esc(i.title)}</span>` : ''}</div>
         </div>
