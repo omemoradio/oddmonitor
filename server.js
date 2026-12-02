@@ -12,6 +12,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
 const FETCH_MINUTES = Math.max(5, Number(process.env.FETCH_MINUTES) || 15);
 const MAX_ITEMS = 400;
+const MAX_PER_FEED = 30; // Google News מחזיר עד 100 תוצאות; לא נותנים לפיד אחד להציף את הארכיון
 const CF_BEACON_TOKEN = (process.env.CF_BEACON_TOKEN || '').trim();
 const setupProblems = [];
 
@@ -58,7 +59,12 @@ const DEFAULT_SETTINGS = {
     { id: 'sky', name: 'SKY', url: 'https://feeds.skynews.com/feeds/rss/strange.xml', enabled: true },
     { id: 'metro', name: 'METRO', url: 'https://metro.co.uk/news/weird/feed/', enabled: true },
     { id: 'mirror', name: 'MIRROR', url: 'https://www.mirror.co.uk/news/weird-news/?service=rss', enabled: true },
+    { id: 'gn-bizarre', name: 'GN BIZARRE', url: 'https://news.google.com/rss/search?q=bizarre%20OR%20%22weird%20news%22%20OR%20%22strange%20story%22%20when%3A2d&hl=en-US&gl=US&ceid=US:en', enabled: true },
+    { id: 'gn-records', name: 'GN RECORDS', url: 'https://news.google.com/rss/search?q=%22Guinness%20World%20Record%22%20when%3A2d&hl=en-US&gl=US&ceid=US:en', enabled: true },
+    { id: 'gn-loose', name: 'GN ON THE LOOSE', url: 'https://news.google.com/rss/search?q=%22on%20the%20loose%22%20%28animal%20OR%20escaped%29%20when%3A2d&hl=en-US&gl=US&ceid=US:en', enabled: true },
+    { id: 'gn-florida', name: 'GN FLORIDA MAN', url: 'https://news.google.com/rss/search?q=%22Florida%20man%22%20when%3A2d&hl=en-US&gl=US&ceid=US:en', enabled: true },
   ],
+  feedsVersion: 2,
   // overrides לפי מזהה ידיעה: { hidden, cat, score, title }
   items: {},
   pinned: null,
@@ -99,7 +105,15 @@ const DEFAULT_SETTINGS = {
 };
 let settings = { ...DEFAULT_SETTINGS, ...readJson(SETTINGS_FILE, {}) };
 function saveSettings() { writeJson(SETTINGS_FILE, settings); }
-if (!fs.existsSync(SETTINGS_FILE)) saveSettings();
+// עדכוני מקורות לשרתים קיימים: מוסיפים את חיפושי Google News ומסירים את רדיט (RSS שלו נסגר בנובמבר 2026)
+const savedFeedsVersion = fs.existsSync(SETTINGS_FILE) ? (readJson(SETTINGS_FILE, {}).feedsVersion || 1) : 2;
+if (savedFeedsVersion < 2) {
+  const have = new Set(settings.feeds.map((f) => f.id));
+  settings.feeds = settings.feeds.filter((f) => !/reddit\.com/i.test(f.url));
+  for (const f of DEFAULT_SETTINGS.feeds) if (f.id.startsWith('gn-') && !have.has(f.id)) settings.feeds.push({ ...f });
+  settings.feedsVersion = 2;
+}
+saveSettings();
 
 // ---------- ארכיון הידיעות ----------
 let news = readJson(NEWS_FILE, { updated: null, feeds: [], items: [] });
@@ -143,8 +157,8 @@ const tag = (block, name) => { const m = block.match(new RegExp(`<${name}(?:\\s[
 function parseFeed(xml, feed) {
   const blocks = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || xml.match(/<entry[\s>][\s\S]*?<\/entry>/gi) || [];
   const out = [];
-  for (const b of blocks) {
-    const title = clean(tag(b, 'title'));
+  for (const b of blocks.slice(0, MAX_PER_FEED)) {
+    let title = clean(tag(b, 'title'));
     let link = clean(tag(b, 'link'));
     if (!link) { const m = b.match(/<link[^>]*href="([^"]+)"/i); link = m ? decode(m[1]) : ''; }
     if (!title || !/^https?:\/\//.test(link)) continue;
@@ -158,11 +172,22 @@ function parseFeed(xml, feed) {
       summary = '';
     }
     const d = new Date(clean(tag(b, 'pubDate') || tag(b, 'published') || tag(b, 'updated') || tag(b, 'dc:date')));
+    let source = feed.name, site = '';
+    // Google News: הכותרת מגיעה עם " - שם האתר" בסוף, והאתר המקורי נמצא בתגית <source>
+    if (/^https?:\/\/news\.google\.com\//.test(link)) {
+      const sm = b.match(/<source[^>]*url="([^"]+)"[^>]*>([\s\S]*?)<\/source>/i);
+      const pub = sm ? clean(sm[2]) : '';
+      if (pub && title.endsWith(' - ' + pub)) title = title.slice(0, -(pub.length + 3)).trim();
+      else title = title.replace(/\s+-\s+[^-]{2,60}$/, '').trim();
+      if (pub) source = pub.toUpperCase().slice(0, 30);
+      if (sm) { try { site = new URL(decode(sm[1])).hostname.replace(/^www\./, ''); } catch {} }
+      summary = '';
+    }
     const key = link.split('?')[0];
     const text = `${title} ${summary}`;
     out.push({
       id: crypto.createHash('sha1').update(key).digest('hex').slice(0, 12),
-      title, summary, link, source: feed.name,
+      title, summary, link, source, ...(site ? { site } : {}), feed: feed.name,
       published: (isNaN(d) ? new Date() : d).toISOString(),
       cat: classify(text), score: score(text, key), place: findPlace(text),
     });

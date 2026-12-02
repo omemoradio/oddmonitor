@@ -154,7 +154,7 @@
         <div class="mono tiny hero-tags"><span class="tag${fresh || pin ? ' leader' : ''}">${pin ? 'EDITOR’S PICK' : fresh ? 'NEW LEADER' : 'LIVE RANKING'}</span><span class="accent">${pin ? 'THE WEIRDEST STORY RIGHT NOW' : 'CURRENT WEIRDEST OF THE ' + RANGE_WORD[S.range]}</span></div>
         <h1><a href="${esc(top.link)}" target="_blank" rel="noopener" data-track="${esc(top.id)}">${esc(top.title)}</a></h1>
         ${top.summary ? `<p>${esc(top.summary)}</p>` : ''}
-        <div class="meta"><span style="color:${c.color}">${c.short}</span>${top.place ? `<span>${esc(top.place)}</span>` : ''}<a class="src" href="${esc(top.link)}" target="_blank" rel="noopener" data-track="${esc(top.id)}">${esc(domain(top.link) || top.source)} ↗</a><span>${ago(top.published)}</span><span style="color:var(--text)"><span class="dot red pulse"></span><span id="readers">${S.readers.toLocaleString('en-US')}</span> reading now</span></div>
+        <div class="meta"><span style="color:${c.color}">${c.short}</span>${top.place ? `<span>${esc(top.place)}</span>` : ''}<a class="src" href="${esc(top.link)}" target="_blank" rel="noopener" data-track="${esc(top.id)}">${esc(top.site || domain(top.link) || top.source)} ↗</a><span>${ago(top.published)}</span><span style="color:var(--text)"><span class="dot red pulse"></span><span id="readers">${S.readers.toLocaleString('en-US')}</span> reading now</span></div>
         <div class="mono tiny muted">${pin ? 'Chosen by the OddMonitor desk.' : 'Holds the top spot until a weirder story lands.'}</div>
       </div>
       <div class="gauge" id="gauge"><b>${top.score.toFixed(1)}</b><span>WEIRD SCORE</span></div>`;
@@ -166,7 +166,7 @@
   function cardHTML(it, isNew) {
     const c = CATS[it.cat] || CATS.odd;
     const open = S.open.has(it.id);
-    const src = domain(it.link) || it.source;
+    const src = it.site || domain(it.link) || it.source;
     return `<article class="card${isNew && !reduceMotion ? ' landing' : ''}${open ? ' open' : ''}" data-id="${esc(it.id)}">
       <button class="card-main" aria-expanded="${open}" aria-controls="more-${esc(it.id)}">
         <span class="top-line"><span style="color:${c.color}">${c.short}${it.place ? ' · ' + esc(it.place.toUpperCase()) : ''}</span><span class="accent">${it.score.toFixed(1)} <span class="chev" aria-hidden="true">▾</span></span></span>
