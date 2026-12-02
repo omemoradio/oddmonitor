@@ -214,6 +214,16 @@ function parseFeed(xml, feed) {
   return out;
 }
 
+const STOP = new Set('the a an and or of to in on at for with from by as is are was were be been it its this that after before over into out up down about than then they their his her him she he you your our new says said say just more most very year years old one two three first last could would will can may might how why what when who where which still gets get got set sets world record records guinness official unofficial news man woman men women people police cops sheriff deputies officers escaped rescued rescue arrested arrest found finds find through while during inside outside home town city state county'.split(' '));
+for (const p of PLACES) STOP.add(p.toLowerCase());
+const titleWords = (t) => new Set(t.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((x) => x.length > 2 && !STOP.has(x) && !/^\d+$/.test(x)).map((x) => x.replace(/s$/, '')));
+function sameStory(a, b) {
+  if (!a.size || !b.size) return false;
+  let n = 0; for (const x of a) if (b.has(x)) n++;
+  const r = n / Math.min(a.size, b.size);
+  return (n >= 3 && r >= 0.5) || (n >= 4 && r >= 0.4);
+}
+
 let fetching = null;
 async function fetchAll() {
   if (fetching) return fetching;
@@ -232,12 +242,14 @@ async function fetchAll() {
         feeds.push({ id: f.id, name: f.name, ok: false, count: 0, error: String(e.message || e).slice(0, 120) });
       }
     }
-    const seen = new Set(), items = [];
-    for (const it of [...byId.values()].sort((a, b) => b.published.localeCompare(a.published))) {
-      const k = it.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 60);
-      if (seen.has(k)) continue;
-      seen.add(k); items.push(it);
+    // אותו סיפור מכמה אתרים: משווים את המילים המשמעותיות בכותרת, ומשאירים רק את הגרסה הראשונה שנשמרה
+    const kept = [];
+    for (const it of [...byId.values()].sort((a, b) => a.published.localeCompare(b.published))) {
+      const w = titleWords(it.title), t = new Date(it.published).getTime();
+      const dup = kept.some((k) => Math.abs(k.t - t) < 4 * 86400000 && sameStory(k.w, w));
+      if (!dup) kept.push({ it, w, t });
     }
+    const items = kept.map((k) => k.it).sort((a, b) => b.published.localeCompare(a.published));
     const anyOk = feeds.some((f) => f.ok);
     news = { updated: anyOk ? new Date().toISOString() : news.updated, feeds, items: items.slice(0, MAX_ITEMS) };
     saveNews();
