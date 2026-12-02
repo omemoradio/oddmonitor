@@ -391,6 +391,14 @@
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', setView);
+  // the logo always goes home: newsroom, all categories, top of the page
+  $('homeLink').addEventListener('click', (e) => {
+    e.preventDefault();
+    if (location.hash !== '#news') history.pushState(null, '', '#news');
+    if (S.filter !== 'all') { S.filter = 'all'; renderChips(); renderFeed(); }
+    setView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
 
   // ---------- timers ----------
   setInterval(() => {

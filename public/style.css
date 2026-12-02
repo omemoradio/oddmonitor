@@ -22,7 +22,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* header */
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--bar)}
-.brand{display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;border-radius:6px}
+.brand:hover .logo{opacity:.85}
+.brand:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .logo{font-size:20px;font-weight:700;letter-spacing:.04em;line-height:1}
 .tagline{font:10px var(--mono);color:var(--muted);letter-spacing:.14em;margin-top:4px}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
