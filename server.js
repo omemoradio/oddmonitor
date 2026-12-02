@@ -59,12 +59,12 @@ const DEFAULT_SETTINGS = {
     { id: 'sky', name: 'SKY', url: 'https://feeds.skynews.com/feeds/rss/strange.xml', enabled: true },
     { id: 'metro', name: 'METRO', url: 'https://metro.co.uk/news/weird/feed/', enabled: true },
     { id: 'mirror', name: 'MIRROR', url: 'https://www.mirror.co.uk/news/weird-news/?service=rss', enabled: true },
-    { id: 'gn-bizarre', name: 'GN BIZARRE', url: 'https://news.google.com/rss/search?q=%22weird%20news%22%20OR%20%22odd%20news%22%20OR%20%22bizarre%20incident%22%20OR%20%22strange%20discovery%22%20when%3A2d&hl=en-US&gl=US&ceid=US:en', enabled: true },
+    { id: 'gn-bizarre', name: 'GN BIZARRE', enabled: false, url: 'https://news.google.com/rss/search?q=%22weird%20news%22%20OR%20%22odd%20news%22%20OR%20%22bizarre%20incident%22%20OR%20%22strange%20discovery%22%20when%3A2d&hl=en-US&gl=US&ceid=US:en' },
     { id: 'gn-records', name: 'GN RECORDS', url: 'https://news.google.com/rss/search?q=%22Guinness%20World%20Record%22%20when%3A2d&hl=en-US&gl=US&ceid=US:en', enabled: true },
     { id: 'gn-loose', name: 'GN ON THE LOOSE', url: 'https://news.google.com/rss/search?q=%22on%20the%20loose%22%20%28animal%20OR%20escaped%29%20when%3A2d&hl=en-US&gl=US&ceid=US:en', enabled: true },
-    { id: 'gn-florida', name: 'GN FLORIDA MAN', url: 'https://news.google.com/rss/search?q=%22Florida%20man%22%20when%3A2d&hl=en-US&gl=US&ceid=US:en', enabled: true },
+    { id: 'gn-florida', name: 'GN FLORIDA MAN', enabled: false, url: 'https://news.google.com/rss/search?q=%22Florida%20man%22%20when%3A2d&hl=en-US&gl=US&ceid=US:en' },
   ],
-  feedsVersion: 3,
+  feedsVersion: 4,
   // overrides לפי מזהה ידיעה: { hidden, cat, score, title }
   items: {},
   pinned: null,
@@ -117,6 +117,11 @@ if ((readJson(SETTINGS_FILE, {}).feedsVersion || savedFeedsVersion) < 3) {
   for (const f of settings.feeds) if (f.id === 'gn-bizarre' && f.url === 'https://news.google.com/rss/search?q=bizarre%20OR%20%22weird%20news%22%20OR%20%22strange%20story%22%20when%3A2d&hl=en-US&gl=US&ceid=US:en') f.url = 'https://news.google.com/rss/search?q=%22weird%20news%22%20OR%20%22odd%20news%22%20OR%20%22bizarre%20incident%22%20OR%20%22strange%20discovery%22%20when%3A2d&hl=en-US&gl=US&ceid=US:en';
   settings.feedsVersion = 3;
 }
+if ((readJson(SETTINGS_FILE, {}).feedsVersion || savedFeedsVersion) < 4) {
+  // "bizarre" ו-"Florida man" מביאים בעיקר פוליטיקה ופשיעה. כבויים כברירת מחדל, אפשר להדליק באדמין.
+  for (const f of settings.feeds) if (f.id === 'gn-bizarre' || f.id === 'gn-florida') f.enabled = false;
+  settings.feedsVersion = 4;
+}
 saveSettings();
 
 // ---------- ארכיון הידיעות ----------
@@ -133,11 +138,12 @@ const CATEGORIES = [
 ];
 const BOOST = /bizarre|strange|mysterious|weird|unusual|baffl|giant|escaped|on the loose|stuck|upside down|haunted|ufo|alien|ghost|naked|accidentally|world record|centur|year-old|creepy/g;
 // חיפושים רחבים (Google News) מביאים גם פשיעה אלימה, אסונות וספורט. זה לא מתאים לאתר חדשות מוזרות, אז מסננים.
-const DARK_RE = /\b(kill(?:s|ed|ing|er)?|murder\w*|homicide|shoot(?:ing|er)s?|shot dead|gunman|stabb\w*|rap(?:e|ed|ist)|sexual|molest\w*|abus\w*|suicide|overdose|dies|died|death|dead|deadly|fatal\w*|corpse|body found|remains found|missing (?:girl|boy|child|teen|woman|man)|kidnap\w*|terror\w*|war|massacre|crash(?:es|ed)? kill)\b/i;
+const DARK_RE = /\b(kill(?:s|ed|ing|er)?|murder\w*|homicide|shoot\w*|shot dead|gun\w*|firearm|stabb\w*|rap(?:e|ed|ist)|sexual|molest\w*|abus\w*|suicide|overdose|dies|died|death|dead|deadly|fatal\w*|corpse|body found|remains found|missing|kidnap\w*|terror\w*|war|massacre|crash(?:es|ed)? kill)\b/i;
+const POLITICS_RE = /\b(trump|biden|harris|vance|election|congress\w*|senat\w*|republican|democrat\w*|gop|parliament|kimmel|colbert|klepper|fallon|gas prices?)\b/i;
 const SPORTS_RE = /\b(nfl|nba|nhl|mlb|mls|fifa|uefa|premier league|playoffs?|touchdown|quarterback|trade proposal|draft pick|head coach|craft fairs?)\b/i;
-{ // ניקוי חד-פעמי: ידיעות מחיפושי Google News שהמסנן היה פוסל היום
+{ // ניקוי בכל הפעלה: ידיעות מחיפושי Google News שהמסנן פוסל
   const before = news.items.length;
-  news.items = news.items.filter((i) => !(i.feed && i.feed.startsWith('GN') && (DARK_RE.test(i.title) || SPORTS_RE.test(i.title))));
+  news.items = news.items.filter((i) => !(i.feed && i.feed.startsWith('GN') && (DARK_RE.test(i.title) || SPORTS_RE.test(i.title) || POLITICS_RE.test(i.title))));
   if (news.items.length !== before) saveNews();
 }
 const PLACES = ['Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada', 'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont', 'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming', 'Ontario', 'Quebec', 'British Columbia', 'Alberta', 'Canada', 'England', 'Scotland', 'Wales', 'Ireland', 'Britain', 'London', 'France', 'Germany', 'Italy', 'Spain', 'Portugal', 'Netherlands', 'Belgium', 'Sweden', 'Norway', 'Denmark', 'Finland', 'Poland', 'Russia', 'Ukraine', 'Turkey', 'Greece', 'Japan', 'China', 'India', 'Thailand', 'Vietnam', 'Indonesia', 'Philippines', 'Australia', 'Queensland', 'New Zealand', 'Brazil', 'Mexico', 'Argentina', 'Chile', 'Peru', 'Colombia', 'South Africa', 'Kenya', 'Nigeria', 'Egypt', 'UAE', 'Dubai', 'Israel', 'Iceland', 'Switzerland', 'Austria', 'Mars'];
@@ -194,7 +200,7 @@ function parseFeed(xml, feed) {
       if (pub) source = pub.toUpperCase().slice(0, 30);
       if (sm) { try { site = new URL(decode(sm[1])).hostname.replace(/^www\./, ''); } catch {} }
       summary = '';
-      if (DARK_RE.test(title) || SPORTS_RE.test(title)) continue;
+      if (DARK_RE.test(title) || SPORTS_RE.test(title) || POLITICS_RE.test(title)) continue;
     }
     const key = link.split('?')[0];
     const text = `${title} ${summary}`;
@@ -244,7 +250,8 @@ async function fetchAll() {
 // הידיעות כפי שהגולשים רואים אותן: בלי מוסתרות, עם תיקוני העורך
 function publicItems() {
   const ov = settings.items || {};
-  return news.items.filter((i) => !(ov[i.id] && ov[i.id].hidden)).map((i) => {
+  const off = new Set(settings.feeds.filter((f) => !f.enabled).map((f) => f.name));
+  return news.items.filter((i) => !(ov[i.id] && ov[i.id].hidden) && !(i.feed && off.has(i.feed))).map((i) => {
     const o = ov[i.id];
     return o ? { ...i, ...(o.title ? { title: o.title } : {}), ...(o.cat ? { cat: o.cat } : {}), ...(o.score != null ? { score: o.score } : {}) } : i;
   });
